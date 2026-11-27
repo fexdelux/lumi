@@ -20,6 +20,7 @@ from framebuffer import Framebuffer
 from ui.controller import UIController
 from ui.framebuffer_device import find_lcd
 from ui.touch import TouchReader
+from ui.providers.audio_monitor import AudioMonitor
 
 
 VERSION = "0.3.7.1"
@@ -32,6 +33,7 @@ STATE_TIMEOUT = 160.0
 events = Queue()
 controller = UIController()
 touch_reader = TouchReader(events)
+audio_monitor = AudioMonitor(events)
 bus = MessageBusClient()
 
 
@@ -92,6 +94,7 @@ def main():
         )
 
         touch_reader.start()
+        audio_monitor.start()
 
         with Framebuffer(find_lcd()) as fb:
 
@@ -218,6 +221,42 @@ def main():
 
                 if isinstance(event, tuple):
 
+                    if event[0] == "audio_changed":
+
+                        audio = controller.audio
+
+                        if controller.page in audio.selection.PAGES:
+
+                            try:
+
+                                audio.selection.refresh()
+
+                            except (OSError, ValueError) as exc:
+
+                                audio.message = "Falha ao atualizar dispositivos"
+
+                                print(
+                                    f"AUDIO: refresh error {exc}",
+                                    flush=True
+                                )
+
+                        if controller.page in (
+                            "audio",
+                            "audio_output",
+                            "audio_microphone",
+                            "audio_select_input",
+                            "audio_select_output"
+                        ):
+
+                            controller.revision += 1
+
+                            print(
+                                f"AUDIO: tela atualizada {controller.page}",
+                                flush=True
+                            )
+
+                        continue
+
                     if event[0] == "touch":
 
                         _, x, y = event
@@ -270,6 +309,11 @@ def main():
             fb.draw(controller.render("aguardando"))
 
     finally:
+
+        audio_monitor.stop()
+
+        if audio_monitor.is_alive():
+            audio_monitor.join(timeout=3)
 
         controller.audio.audio_test.close()
 
