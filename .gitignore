@@ -45,3 +45,5 @@ venv/
 # OS
 .DS_Store
 Thumbs.db
+
+/config/audio.json

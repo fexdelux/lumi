@@ -18,12 +18,12 @@ sys.path.insert(0, str(HOME / "LCD-show/lumi-lcd"))
 
 from framebuffer import Framebuffer
 from ui.controller import UIController
+from ui.framebuffer_device import find_lcd
 from ui.touch import TouchReader
 
 
-VERSION = "0.3.7"
+VERSION = "0.3.7.1"
 
-FB_DEVICE = "/dev/fb1"
 
 SPEAK_DURATION = 2.0
 ERROR_DURATION = 5.0
@@ -93,7 +93,7 @@ def main():
 
         touch_reader.start()
 
-        with Framebuffer(FB_DEVICE) as fb:
+        with Framebuffer(find_lcd()) as fb:
 
             state = "aguardando"
             deadline = None
