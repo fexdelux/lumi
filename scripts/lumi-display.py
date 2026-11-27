@@ -1,0 +1,266 @@
+#!/usr/bin/env python3
+
+import sys
+import signal
+
+from datetime import datetime
+from pathlib import Path
+from queue import Queue, Empty
+from time import monotonic
+
+from ovos_bus_client import MessageBusClient
+
+
+HOME = Path.home()
+
+sys.path.insert(0, str(HOME / "lumi"))
+sys.path.insert(0, str(HOME / "LCD-show/lumi-lcd"))
+
+from framebuffer import Framebuffer
+from ui.controller import UIController
+from ui.touch import TouchReader
+
+
+VERSION = "0.3.7"
+
+FB_DEVICE = "/dev/fb1"
+
+SPEAK_DURATION = 2.0
+ERROR_DURATION = 5.0
+STATE_TIMEOUT = 160.0
+
+events = Queue()
+controller = UIController()
+touch_reader = TouchReader(events)
+bus = MessageBusClient()
+
+
+EVENTS = {
+    "recognizer_loop:record_begin": "escutando",
+    "recognizer_loop:record_end": "processando",
+    "recognizer_loop:utterance": "processando",
+    "speak": "falando",
+    "recognizer_loop:audio_output_start": "audio_start",
+    "recognizer_loop:audio_output_end": "aguardando",
+    "complete_intent_failure": "erro",
+    "ovos.utterance.handled": "handled",
+    "lumi.display.error": "erro"
+}
+
+
+def create_handler(state):
+
+    def handler(message):
+        events.put(state)
+
+    return handler
+
+
+def seconds_until_next_minute():
+
+    now = datetime.now()
+
+    return max(
+        0.05,
+        60 - now.second - now.microsecond / 1000000
+    )
+
+
+def stop(*args):
+    events.put("shutdown")
+
+
+def main():
+
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+
+    for event, state in EVENTS.items():
+        bus.on(event, create_handler(state))
+
+    bus.run_in_thread()
+
+    try:
+
+        if not bus.connected_event.wait(timeout=10):
+            print("ERRO: MessageBus indisponivel.")
+            return 1
+
+        print(
+            f"LUMI Display v{VERSION} conectado.",
+            flush=True
+        )
+
+        touch_reader.start()
+
+        with Framebuffer(FB_DEVICE) as fb:
+
+            state = "aguardando"
+            deadline = None
+            last_frame = None
+
+            while True:
+
+                now = monotonic()
+
+                if deadline is not None and now >= deadline:
+                    state = "aguardando"
+                    deadline = None
+
+                # Redesenha somente quando o estado
+                # ou o minuto mudar.
+                clock = datetime.now().strftime(
+                    "%Y-%m-%d %H:%M"
+                )
+
+                system_active = (
+                    state == "aguardando"
+                    and controller.page == "system"
+                    and not controller.pending_power
+                )
+
+                network_active = (
+                    state == "aguardando"
+                    and controller.page in (
+                        "network",
+                        "network_details"
+                    )
+                )
+
+                weather_active = (
+                    state == "aguardando"
+                    and controller.page == "weather"
+                )
+
+                refresh = (
+                    int(monotonic() / 3)
+                    if system_active else None
+                )
+
+                if network_active:
+                    refresh = int(monotonic() / 10)
+
+                if weather_active:
+                    refresh = int(monotonic() / 5)
+
+                frame = (
+                    state,
+                    clock,
+                    controller.page,
+                    refresh,
+                    controller.revision
+                )
+
+                if frame != last_frame:
+
+                    controller.draw(fb, state)
+
+                    if (
+                        last_frame is None
+                        or last_frame[0] != state
+                    ):
+                        print(f"LCD: {state}", flush=True)
+
+                    last_frame = frame
+
+                timeout = seconds_until_next_minute()
+
+                if weather_active:
+                    timeout = min(
+                        timeout,
+                        5 - monotonic() % 5
+                    )
+
+                if network_active:
+                    timeout = min(
+                        timeout,
+                        10 - monotonic() % 10
+                    )
+
+                if system_active:
+                    timeout = min(
+                        timeout,
+                        3 - monotonic() % 3
+                    )
+
+                if deadline is not None:
+                    timeout = min(
+                        timeout,
+                        max(0, deadline - monotonic())
+                    )
+
+                try:
+                    event = events.get(timeout=timeout)
+
+                except Empty:
+                    continue
+
+                if isinstance(event, tuple):
+
+                    if event[0] == "touch":
+
+                        _, x, y = event
+
+                        if controller.handle_touch(
+                            x, y, state
+                        ):
+
+                            print(
+                                f"UI: {controller.page}",
+                                flush=True
+                            )
+
+                    continue
+
+                if event == "shutdown":
+                    break
+
+                if event == "handled":
+                    if state in ("falando", "erro"):
+                        continue
+
+                    event = "aguardando"
+
+                if event == "audio_start":
+
+                    state = "falando"
+                    deadline = monotonic() + STATE_TIMEOUT
+
+                elif event == "falando":
+
+                    state = "falando"
+                    deadline = monotonic() + SPEAK_DURATION
+
+                elif event == "erro":
+
+                    state = "erro"
+                    deadline = monotonic() + ERROR_DURATION
+
+                elif event == "aguardando":
+
+                    state = "aguardando"
+                    deadline = None
+
+                else:
+
+                    state = event
+                    deadline = monotonic() + STATE_TIMEOUT
+
+            fb.draw(controller.render("aguardando"))
+
+    finally:
+
+        touch_reader.stop()
+
+        if touch_reader.is_alive():
+            touch_reader.join(timeout=2)
+
+        bus.close()
+
+        print("LUMI Display encerrado.", flush=True)
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

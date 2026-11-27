@@ -1,0 +1,185 @@
+import subprocess
+
+from .providers.audio import AudioProvider
+from .components import contains
+from .navigation import BACK
+
+
+OUTPUT = (12, 76, 468, 146)
+MICROPHONE = (12, 154, 468, 224)
+VOICE = (12, 232, 468, 302)
+
+MINUS = (20, 122, 90, 182)
+PLUS = (390, 122, 460, 182)
+TOGGLE = (12, 194, 468, 240)
+AGC = (340, 250, 468, 294)
+
+
+class AudioController:
+
+    PAGES = (
+        "audio",
+        "audio_output",
+        "audio_microphone",
+        "audio_voice"
+    )
+
+    def __init__(self, navigation):
+
+        self.navigation = navigation
+        self.provider = AudioProvider()
+        self.message = ""
+
+    @property
+    def page(self):
+        return self.navigation.page
+
+    def open(self, page):
+
+        self.navigation.page = page
+        self.message = ""
+
+        return True
+
+    def handle_touch(self, x, y):
+
+        try:
+
+            self.message = ""
+
+            return self._handle_touch(x, y)
+
+        except (
+            OSError,
+            ValueError,
+            TypeError,
+            subprocess.SubprocessError
+        ) as exc:
+
+            self.message = "Falha no controle ALSA"
+
+            print(
+                f"AUDIO: erro {exc}",
+                flush=True
+            )
+
+            return True
+
+    def _handle_touch(self, x, y):
+
+        if contains(BACK, x, y):
+
+            return self.open(
+                "settings"
+                if self.page == "audio"
+                else "audio"
+            )
+
+        if self.page == "audio":
+
+            if contains(OUTPUT, x, y):
+                return self.open("audio_output")
+
+            if contains(MICROPHONE, x, y):
+                return self.open("audio_microphone")
+
+            if contains(VOICE, x, y):
+                return self.open("audio_voice")
+
+            return False
+
+        if self.page == "audio_voice":
+            return False
+
+        output = self.page == "audio_output"
+
+        data = (
+            self.provider.output()
+            if output
+            else self.provider.microphone()
+        )
+
+        if not data["available"]:
+
+            self.message = "Dispositivo indisponível"
+            return True
+
+        if (
+            contains(MINUS, x, y)
+            or contains(PLUS, x, y)
+        ):
+
+            if data["percent"] is None:
+                return False
+
+            delta = (
+                -10 if contains(MINUS, x, y)
+                else 10
+            )
+
+            value = max(
+                0,
+                min(100, data["percent"] + delta)
+            )
+
+            result = (
+                self.provider.set_volume(value)
+                if output
+                else self.provider.set_gain(value)
+            )
+
+            print(
+                f"AUDIO: {self.page} "
+                f"{result['percent']}%",
+                flush=True
+            )
+
+            return True
+
+        if contains(TOGGLE, x, y):
+
+            if data["enabled"] is None:
+                return False
+
+            enabled = not data["enabled"]
+
+            result = (
+                self.provider.set_output_enabled(
+                    enabled
+                )
+                if output
+                else self.provider.set_microphone_enabled(
+                    enabled
+                )
+            )
+
+            print(
+                f"AUDIO: {self.page} "
+                f"enabled={result['enabled']}",
+                flush=True
+            )
+
+            return True
+
+        if not output and contains(AGC, x, y):
+
+            agc = self.provider.agc()
+
+            if (
+                not agc["available"]
+                or agc["enabled"] is None
+            ):
+                return False
+
+            result = self.provider.set_agc(
+                not agc["enabled"]
+            )
+
+            print(
+                f"AUDIO: AGC={result['enabled']}",
+                flush=True
+            )
+
+            return True
+
+        return False

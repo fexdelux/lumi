@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+build/
+dist/
+
+# Virtual environments
+.venv/
+.venvs/
+venv/
+
+# Runtime data
+/cache/
+/logs/
+*.log
+*.pid
+*.tmp
+
+# Legacy backups
+*.bak
+*.v0*
+
+# Generated database
+/data/municipios.db
+/data/municipios.db-*
+
+# Local preferences
+/config/display.json
+/config/weather.json
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db

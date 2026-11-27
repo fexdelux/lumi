@@ -1,0 +1,252 @@
+from PIL import ImageDraw
+
+from .renderer import render
+from .navigation import Navigation, BACK
+from .weather_controller import WeatherController
+from .audio_controller import AudioController
+from .skills_controller import SkillsController
+from .screens.skills import render_skills
+from .screens.audio import render_audio
+from .screens.weather import render_weather
+from .icons import draw_gear
+from .components import contains
+
+from .screens.settings import render_settings
+
+from .screens.system import (
+    render_system,
+    REBOOT_BUTTON,
+    SHUTDOWN_BUTTON
+)
+
+from .screens.power import (
+    render_power,
+    CANCEL_BUTTON,
+    CONFIRM_BUTTON
+)
+
+from .providers.power import PowerProvider
+from .providers.display import DisplayProvider
+
+from .screens.network import (
+    render_network,
+    DETAILS_BUTTON
+)
+
+from .screens.display import (
+    render_display,
+    MINUS_BUTTON,
+    PLUS_BUTTON,
+    RESET_BUTTON
+)
+
+
+class UIController:
+
+    def __init__(self):
+
+        self.navigation = Navigation()
+        self.weather = WeatherController(self.navigation)
+        self.audio = AudioController(self.navigation)
+        self.skills = SkillsController(self.navigation)
+        self.power = PowerProvider()
+        self.display = DisplayProvider()
+
+        self.pending_power = None
+        self.revision = 0
+
+    @property
+    def page(self):
+        return self.navigation.page
+
+    def handle_touch(self, x, y, state):
+
+        if state != "aguardando":
+            return False
+
+        if self.pending_power:
+
+            if contains(CANCEL_BUTTON, x, y):
+
+                self.pending_power = None
+                self.revision += 1
+
+                print(
+                    "POWER: cancelado",
+                    flush=True
+                )
+
+                return True
+
+            if contains(CONFIRM_BUTTON, x, y):
+
+                action = self.pending_power
+                self.pending_power = None
+                self.revision += 1
+
+                try:
+
+                    result = self.power.execute(action)
+
+                    print(
+                        f"POWER: {action} {result}",
+                        flush=True
+                    )
+
+                except Exception as exc:
+
+                    print(
+                        f"POWER: erro {exc}",
+                        flush=True
+                    )
+
+                return True
+
+            return False
+
+        if self.page == "system":
+
+            if contains(REBOOT_BUTTON, x, y):
+
+                self.pending_power = "reboot"
+                self.revision += 1
+                return True
+
+            if contains(SHUTDOWN_BUTTON, x, y):
+
+                self.pending_power = "shutdown"
+                self.revision += 1
+                return True
+
+        if self.page in self.skills.PAGES:
+
+            changed = self.skills.handle_touch(x, y)
+
+            if changed:
+                self.revision += 1
+
+            return changed
+
+        if self.page in self.audio.PAGES:
+
+            changed = self.audio.handle_touch(x, y)
+
+            if changed:
+                self.revision += 1
+
+            return changed
+
+        if self.page in self.weather.PAGES:
+
+            changed = self.weather.handle_touch(x, y)
+
+            if changed:
+                self.revision += 1
+
+            return changed
+
+        if self.page == "network_details":
+
+            if contains(BACK, x, y):
+                self.navigation.page = "network"
+                return True
+
+            return False
+
+        if self.page == "network":
+
+            if contains(DETAILS_BUTTON, x, y):
+                self.navigation.page = "network_details"
+                return True
+
+        if self.page == "display":
+
+            try:
+
+                changed = False
+
+                if contains(MINUS_BUTTON, x, y):
+                    changed = self.display.decrease()
+
+                elif contains(PLUS_BUTTON, x, y):
+                    changed = self.display.increase()
+
+                elif contains(RESET_BUTTON, x, y):
+                    changed = self.display.reset()
+
+                if changed:
+                    self.revision += 1
+                    return True
+
+            except OSError as exc:
+
+                print(
+                    f"DISPLAY: erro ao salvar {exc}",
+                    flush=True
+                )
+
+                return False
+
+        return self.navigation.handle_touch(x, y)
+
+    def render(self, state):
+
+        if state != "aguardando":
+
+            if self.pending_power:
+                self.pending_power = None
+                self.revision += 1
+
+            return render(state)
+
+        if self.pending_power:
+
+            return render_power(
+                self.pending_power
+            )
+
+        if self.page == "home":
+
+            image = render("aguardando")
+
+            canvas = ImageDraw.Draw(image)
+
+            canvas.rectangle(
+                (400, 0, 479, 65),
+                fill="#101e30"
+            )
+
+            draw_gear(
+                canvas, 444, 30, "#e2e8f0"
+            )
+
+            return image
+
+        if self.page in self.skills.PAGES:
+            return render_skills(self.skills)
+
+        if self.page in self.audio.PAGES:
+            return render_audio(self.audio)
+
+        if self.page in self.weather.PAGES:
+            return render_weather(self.weather)
+
+        if self.page == "network":
+            return render_network()
+
+        if self.page == "network_details":
+            return render_network(details=True)
+
+        if self.page == "display":
+            return render_display(self.display)
+
+        if self.page == "system":
+            return render_system()
+
+        return render_settings(self.page)
+
+    def draw(self, fb, state):
+
+        image = self.render(state)
+        image = self.display.apply(image)
+        fb.draw(image)
