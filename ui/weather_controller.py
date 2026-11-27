@@ -63,7 +63,7 @@ class WeatherController:
         self.page_number = 0
         self.message = ""
         self.last_request = None
-        self.request_cooldown = 15
+        self.request_cooldown = 60
 
     @property
     def page(self):

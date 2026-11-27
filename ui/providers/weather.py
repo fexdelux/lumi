@@ -107,6 +107,16 @@ class WeatherProvider:
 
         data = self.load()
 
+        if all((
+            data.get("codigo_ibge") == city["codigo_ibge"],
+            data.get("city") == city["nome"],
+            data.get("uf") == city["uf"],
+            data.get("latitude") == city["latitude"],
+            data.get("longitude") == city["longitude"],
+            data.get("timezone") == city["timezone"]
+        )):
+            return False
+
         data.update({
             "codigo_ibge": city["codigo_ibge"],
             "city": city["nome"],

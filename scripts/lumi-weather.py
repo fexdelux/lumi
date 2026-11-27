@@ -21,6 +21,7 @@ REQUEST = BASE / "cache/weather.request"
 sys.path.insert(0, str(BASE))
 
 from ui.weather_identity import same_location
+from ui.weather_guard import WeatherGuard
 
 API = "https://api.open-meteo.com/v1/forecast"
 
@@ -75,6 +76,19 @@ def needs_update(config, token):
 
 def update():
 
+    guard = WeatherGuard(CACHE.parent)
+
+    with guard.acquire() as acquired:
+
+        if not acquired:
+            print("LUMI Weather: outra execucao ativa.")
+            return
+
+        update_locked(guard)
+
+
+def update_locked(guard):
+
     token = request_token()
 
     config = json.loads(CONFIG.read_text())
@@ -87,6 +101,18 @@ def update():
 
         print(
             "LUMI Weather: cache dentro do intervalo.",
+            flush=True
+        )
+
+        return
+
+    remaining = guard.remaining()
+
+    if remaining > 0:
+
+        print(
+            f"LUMI Weather: cooldown global "
+            f"{remaining:.1f}s.",
             flush=True
         )
 
@@ -108,6 +134,8 @@ def update():
     }
 
     url = f"{API}?{urlencode(params)}"
+
+    guard.record_attempt()
 
     with urlopen(
         url,
