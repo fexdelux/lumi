@@ -3,6 +3,9 @@ import subprocess
 from .providers.audio import AudioProvider
 from .components import contains
 from .navigation import BACK
+from .audio_selection_controller import (
+    AudioSelectionController, SELECT_DEVICE
+)
 
 
 OUTPUT = (12, 76, 468, 146)
@@ -21,13 +24,16 @@ class AudioController:
         "audio",
         "audio_output",
         "audio_microphone",
-        "audio_voice"
+        "audio_voice",
+        "audio_select_input",
+        "audio_select_output"
     )
 
     def __init__(self, navigation):
 
         self.navigation = navigation
         self.provider = AudioProvider()
+        self.selection = AudioSelectionController(self)
         self.message = ""
 
     @property
@@ -66,6 +72,17 @@ class AudioController:
             return True
 
     def _handle_touch(self, x, y):
+
+        if self.page in self.selection.PAGES:
+            return self.selection.handle_touch(x, y)
+
+        if self.page in ("audio_output", "audio_microphone"):
+            if contains(SELECT_DEVICE, x, y):
+                return self.selection.open(
+                    "input" if self.page == "audio_microphone"
+                    else "output"
+                )
+
 
         if contains(BACK, x, y):
 

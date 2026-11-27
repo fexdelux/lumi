@@ -1,6 +1,8 @@
 from PIL import Image, ImageDraw
 
 from ..theme import font
+from ..audio_selection_controller import SELECT_DEVICE
+from .audio_selection import render_audio_selection
 
 from ..components import (
     BACKGROUND, PANEL, FOREGROUND,
@@ -96,14 +98,14 @@ def audio_menu(canvas, controller):
 def level(canvas, label, value):
 
     canvas.text(
-        (24, 96), label,
+        (24, 106), label,
         font=font(23, bold=True),
         fill=FOREGROUND,
         anchor="lm"
     )
 
     canvas.text(
-        (456, 96),
+        (456, 106),
         f"{value}%" if value is not None else "--",
         font=font(29, bold=True),
         fill=ACCENT,
@@ -150,6 +152,22 @@ def audio_control(canvas, controller, output):
         controller.provider.output()
         if output
         else controller.provider.microphone()
+    )
+
+    direction = "output" if output else "input"
+
+    selected = controller.provider.selector.resolve(direction)
+    preference = controller.provider.selector.config.get(direction)
+
+    name = (
+        selected["id"] if selected
+        else preference["card"] or "Automatico"
+    )
+
+    button(
+        canvas, SELECT_DEVICE,
+        name[:30] + "  >",
+        color=PANEL, size=15
     )
 
     if not data["available"]:
@@ -203,7 +221,7 @@ def audio_control(canvas, controller, output):
 
         canvas.text(
             (24, 270),
-            "Headphones - PCM",
+            "Controle ALSA",
             font=font(17),
             fill=SECONDARY,
             anchor="lm"
@@ -285,6 +303,10 @@ def audio_voice(canvas):
 
 
 def render_audio(controller):
+
+    if controller.page in controller.selection.PAGES:
+        return render_audio_selection(controller)
+
 
     image = Image.new(
         "RGB", (480, 320), BACKGROUND
