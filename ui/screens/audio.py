@@ -317,6 +317,54 @@ def audio_voice(canvas):
 
 def render_audio(controller):
 
+    try:
+
+        return _render_audio(controller)
+
+    except (OSError, ValueError) as exc:
+
+        print(
+            f"AUDIO: render error {exc}",
+            flush=True
+        )
+
+        image = Image.new(
+            "RGB", (480, 320), BACKGROUND
+        )
+
+        canvas = ImageDraw.Draw(image)
+
+        header(canvas, "Audio")
+
+        canvas.text(
+            (240, 125),
+            "Configuracao indisponivel",
+            font=font(22, bold=True),
+            fill="#f87171",
+            anchor="mm"
+        )
+
+        canvas.text(
+            (240, 170),
+            "Verifique config/audio.json",
+            font=font(18),
+            fill=SECONDARY,
+            anchor="mm"
+        )
+
+        canvas.text(
+            (240, 220),
+            "Preferencias preservadas",
+            font=font(16),
+            fill=ACCENT,
+            anchor="mm"
+        )
+
+        return image
+
+
+def _render_audio(controller):
+
     if controller.page in (
         "audio_test_input",
         "audio_test_output"

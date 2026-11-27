@@ -159,9 +159,9 @@ def main():
                     test = controller.audio.audio_test
 
                     refresh = (
-                        int(monotonic() * 4)
+                        ("running", int(monotonic() * 4))
                         if test.busy
-                        else test.snapshot()["revision"]
+                        else ("finished", test.snapshot()["revision"])
                     )
 
                 frame = (
@@ -204,7 +204,11 @@ def main():
                         3 - monotonic() % 3
                     )
 
-                if audio_test_active:
+                if (
+                    audio_test_active
+                    and refresh is not None
+                    and refresh[0] == "running"
+                ):
                     timeout = min(timeout, 0.25)
 
                 if deadline is not None:
@@ -280,6 +284,10 @@ def main():
                         continue
 
                     event = "aguardando"
+
+                if event != "aguardando":
+                    if controller.audio.audio_test.busy:
+                        controller.audio.audio_test.cancel()
 
                 if event == "audio_start":
 

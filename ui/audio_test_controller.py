@@ -155,11 +155,11 @@ class AudioTestController:
 
     def run(self, direction):
 
-        provider = CancellableAudioTest(
-            self.cancelled
-        )
-
         try:
+
+            provider = CancellableAudioTest(
+                self.cancelled
+            )
 
             if direction == "input":
 

@@ -75,7 +75,10 @@ class AudioMonitor(Thread):
         )
 
         buffer = b""
-        deadline = None
+
+        # Sincroniza os dispositivos ao iniciar
+        # ou recuperar o monitor.
+        deadline = monotonic() + self.DEBOUNCE
 
         try:
 
