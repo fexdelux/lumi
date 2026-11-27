@@ -1,4 +1,5 @@
 from .providers.skills import SkillsProvider
+from .skills_cache import SkillsCache
 from .components import contains
 from .navigation import BACK
 
@@ -29,7 +30,8 @@ class SkillsController:
         self.navigation = navigation
         self.provider = SkillsProvider()
 
-        self.data = None
+        self.cache = SkillsCache(self.provider)
+        self.visited = False
         self.selected = None
         self.page_number = 0
 
@@ -39,26 +41,53 @@ class SkillsController:
 
     def refresh(self):
 
-        self.data = self.provider.snapshot()
-
-        self.page_number = 0
-        self.selected = None
-
-        print(
-            f"SKILLS: {self.data['total']} instaladas | "
-            f"Core: {self.data['core_running']} | "
-            f"Disponivel: {self.data['available']}",
-            flush=True
-        )
-
-        return True
+        return self.cache.refresh(force=True)
 
     def snapshot(self):
 
-        if self.data is None:
-            self.refresh()
+        if not self.visited:
 
-        return self.data
+            self.visited = True
+            self.cache.refresh()
+
+        return self.cache.snapshot()
+
+    def updated(self):
+
+        data = self.cache.snapshot()
+
+        pages = (
+            data["total"] + PAGE_SIZE - 1
+        ) // PAGE_SIZE
+
+        self.page_number = min(
+            self.page_number,
+            max(0, pages - 1)
+        )
+
+        if self.selected is not None:
+
+            selected_id = self.selected["id"]
+
+            self.selected = next(
+                (
+                    item for item in data["skills"]
+                    if item["id"] == selected_id
+                ),
+                None
+            )
+
+            if self.selected is None:
+                if self.page == "skill_details":
+                    self.navigation.page = "applications"
+
+        print(
+            f"SKILLS: {data['total']} instaladas | "
+            f"Core: {data['core_running']} | "
+            f"Disponivel: {data['available']} | "
+            f"Cache antigo: {data['stale']}",
+            flush=True
+        )
 
     def pages(self):
 
@@ -86,7 +115,7 @@ class SkillsController:
             else:
 
                 self.navigation.page = "settings"
-                self.data = None
+                self.visited = False
                 self.selected = None
                 self.page_number = 0
 

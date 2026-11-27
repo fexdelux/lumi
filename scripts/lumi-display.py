@@ -32,6 +32,10 @@ STATE_TIMEOUT = 160.0
 
 events = Queue()
 controller = UIController()
+
+controller.skills.cache.notify = (
+    lambda: events.put(("skills_updated",))
+)
 touch_reader = TouchReader(events)
 audio_monitor = AudioMonitor(events)
 bus = MessageBusClient()
@@ -225,6 +229,16 @@ def main():
 
                 if isinstance(event, tuple):
 
+                    if event[0] == "skills_updated":
+
+                        controller.skills.updated()
+
+                        if controller.page in controller.skills.PAGES:
+
+                            controller.revision += 1
+
+                        continue
+
                     if event[0] == "audio_changed":
 
                         audio = controller.audio
@@ -317,6 +331,8 @@ def main():
             fb.draw(controller.render("aguardando"))
 
     finally:
+
+        controller.skills.cache.close()
 
         audio_monitor.stop()
 

@@ -69,7 +69,17 @@ def render_list(canvas, controller):
         anchor="rm"
     )
 
-    if not data["available"]:
+    if data["loading"] and not data["available"]:
+
+        canvas.text(
+            (240, 180),
+            "Consultando skills...",
+            font=font(19),
+            fill=SECONDARY,
+            anchor="mm"
+        )
+
+    elif not data["available"]:
 
         canvas.text(
             (240, 180),
@@ -86,6 +96,16 @@ def render_list(canvas, controller):
             "Nenhuma skill instalada",
             font=font(19),
             fill=SECONDARY,
+            anchor="mm"
+        )
+
+    if data["stale"]:
+
+        canvas.text(
+            (240, 102),
+            "Inventario desatualizado",
+            font=font(12),
+            fill="#f4bf35",
             anchor="mm"
         )
 
@@ -133,8 +153,12 @@ def render_list(canvas, controller):
 
     button(
         canvas, REFRESH,
-        "Atualizar",
-        size=17
+        "Consultando..."
+        if data["loading"]
+        else "Tentar novamente"
+        if data["stale"]
+        else "Atualizar",
+        size=15 if data["stale"] else 17
     )
 
     button(
