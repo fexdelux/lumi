@@ -1,18 +1,37 @@
 import subprocess
 import re
 import os
+from .audio_selector import AudioSelector
 
 
 class AudioProvider:
 
-    OUTPUT_CARD = "Headphones"
-    INPUT_CARD = "Device"
+    def __init__(self):
+        self.selector = AudioSelector()
+
+    def selected_card(self, direction):
+        device = self.selector.resolve(direction)
+        return device["id"] if device else None
+
+    @property
+    def INPUT_CARD(self):
+        return self.selected_card("input")
+
+    @property
+    def OUTPUT_CARD(self):
+        return self.selected_card("output")
 
     OUTPUT_CONTROL = "PCM"
     INPUT_CONTROL = "Mic"
     AGC_CONTROL = "Auto Gain Control"
 
     def command(self, card, *args):
+
+        if not card:
+            raise OSError(
+                "Dispositivo ALSA indisponivel"
+            )
+
 
         return subprocess.check_output(
             [
