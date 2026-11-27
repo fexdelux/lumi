@@ -23,7 +23,7 @@ from ui.touch import TouchReader
 from ui.providers.audio_monitor import AudioMonitor
 
 
-VERSION = "0.3.7.1"
+VERSION = "0.3.8"
 
 
 SPEAK_DURATION = 2.0
