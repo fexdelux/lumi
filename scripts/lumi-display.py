@@ -143,6 +143,24 @@ def main():
                 if weather_active:
                     refresh = int(monotonic() / 5)
 
+                audio_test_active = (
+                    state == "aguardando"
+                    and controller.page in (
+                        "audio_test_input",
+                        "audio_test_output"
+                    )
+                )
+
+                if audio_test_active:
+
+                    test = controller.audio.audio_test
+
+                    refresh = (
+                        int(monotonic() * 4)
+                        if test.busy
+                        else test.snapshot()["revision"]
+                    )
+
                 frame = (
                     state,
                     clock,
@@ -182,6 +200,9 @@ def main():
                         timeout,
                         3 - monotonic() % 3
                     )
+
+                if audio_test_active:
+                    timeout = min(timeout, 0.25)
 
                 if deadline is not None:
                     timeout = min(
@@ -249,6 +270,8 @@ def main():
             fb.draw(controller.render("aguardando"))
 
     finally:
+
+        controller.audio.audio_test.close()
 
         touch_reader.stop()
 

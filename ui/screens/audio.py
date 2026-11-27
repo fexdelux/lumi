@@ -3,6 +3,11 @@ from PIL import Image, ImageDraw
 from ..theme import font
 from ..audio_selection_controller import SELECT_DEVICE
 from .audio_selection import render_audio_selection
+from .audio_test import (
+    render_audio_test,
+    TEST_INPUT,
+    TEST_OUTPUT
+)
 
 from ..components import (
     BACKGROUND, PANEL, FOREGROUND,
@@ -262,6 +267,14 @@ def audio_control(canvas, controller, output):
             size=19
         )
 
+    button(
+        canvas,
+        TEST_OUTPUT if output else TEST_INPUT,
+        "Testar alto-falante" if output else "Testar microfone",
+        color=GREEN if output else "#2049ad",
+        size=19
+    )
+
     if controller.message:
 
         canvas.text(
@@ -303,6 +316,13 @@ def audio_voice(canvas):
 
 
 def render_audio(controller):
+
+    if controller.page in (
+        "audio_test_input",
+        "audio_test_output"
+    ):
+        return render_audio_test(controller)
+
 
     if controller.page in controller.selection.PAGES:
         return render_audio_selection(controller)
