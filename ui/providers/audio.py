@@ -1,159 +1,169 @@
-import subprocess
-import re
-import os
+from .audio_selector import AudioSelector
+from .audio_mixer import AudioMixer
 
 
 class AudioProvider:
 
-    OUTPUT_CARD = "Headphones"
-    INPUT_CARD = "Device"
+    def __init__(self):
 
-    OUTPUT_CONTROL = "PCM"
-    INPUT_CONTROL = "Mic"
-    AGC_CONTROL = "Auto Gain Control"
+        self.selector = AudioSelector()
+        self.mixer = AudioMixer()
 
-    def command(self, card, *args):
+    def selected_card(self, direction):
 
-        return subprocess.check_output(
-            [
-                "/usr/bin/amixer",
-                "-c", card,
-                *args
-            ],
-            text=True,
-            timeout=2,
-            stderr=subprocess.PIPE,
-            env={
-                **os.environ,
-                "LANG": "C",
-                "LC_ALL": "C"
-            }
-        ).strip()
+        device = self.selector.resolve(direction)
 
-    def read_control(self, card, control):
+        return device["id"] if device else None
 
-        try:
+    @property
+    def INPUT_CARD(self):
+        return self.selected_card("input")
 
-            result = self.command(
-                card, "sget", control
-            )
+    @property
+    def OUTPUT_CARD(self):
+        return self.selected_card("output")
 
-            percent = re.search(
-                r"\[(\d+)%\]", result
-            )
+    @staticmethod
+    def unavailable():
 
-            switch = re.search(
-                r"\[(on|off)\]", result
-            )
+        return {
+            "available": False,
+            "percent": None,
+            "enabled": None,
+            "db": None
+        }
 
-            decibels = re.search(
-                r"\[(-?\d+(?:\.\d+)?)dB\]",
-                result
-            )
+    def read_direction(self, direction):
 
-            return {
-                "available": True,
-                "percent": (
-                    int(percent.group(1))
-                    if percent else None
-                ),
-                "enabled": (
-                    switch.group(1) == "on"
-                    if switch else None
-                ),
-                "db": (
-                    float(decibels.group(1))
-                    if decibels else None
-                )
-            }
+        card = self.selected_card(direction)
 
-        except (
-            OSError,
-            subprocess.SubprocessError
-        ):
+        if not card:
+            return self.unavailable()
 
-            return {
-                "available": False,
-                "percent": None,
-                "enabled": None,
-                "db": None
-            }
+        controls = self.mixer.discover(card)
+
+        output = direction == "output"
+
+        volume = self.mixer.find(
+            controls,
+            "pvolume" if output else "cvolume"
+        )
+
+        switch = self.mixer.find(
+            controls,
+            "pswitch" if output else "cswitch"
+        )
+
+        channel = "Playback" if output else "Capture"
+
+        volume_state = self.mixer.state(
+            volume, channel
+        )
+
+        switch_state = self.mixer.state(
+            switch, channel
+        )
+
+        return {
+            "available": True,
+            "percent": volume_state["percent"],
+            "enabled": switch_state["enabled"],
+            "db": volume_state["db"]
+        }
 
     def output(self):
-
-        return self.read_control(
-            self.OUTPUT_CARD,
-            self.OUTPUT_CONTROL
-        )
+        return self.read_direction("output")
 
     def microphone(self):
-
-        return self.read_control(
-            self.INPUT_CARD,
-            self.INPUT_CONTROL
-        )
+        return self.read_direction("input")
 
     def agc(self):
 
-        return self.read_control(
-            self.INPUT_CARD,
-            self.AGC_CONTROL
+        card = self.INPUT_CARD
+
+        if not card:
+            return self.unavailable()
+
+        controls = self.mixer.discover(card)
+
+        control = self.mixer.find_agc(controls)
+
+        if not control:
+            return self.unavailable()
+
+        return {
+            "available": True,
+            **self.mixer.state(control)
+        }
+
+    def write_direction(
+        self, direction, capability, *args
+    ):
+
+        card = self.selected_card(direction)
+
+        if not card:
+            raise OSError("Dispositivo indisponivel")
+
+        controls = self.mixer.discover(card)
+
+        control = self.mixer.find(
+            controls, capability
         )
+
+        self.mixer.write(
+            card, control, *args
+        )
+
+        return self.read_direction(direction)
 
     def set_volume(self, value):
 
         value = max(0, min(100, int(value)))
 
-        self.command(
-            self.OUTPUT_CARD,
-            "sset",
-            self.OUTPUT_CONTROL,
-            f"{value}%"
+        return self.write_direction(
+            "output", "pvolume",
+            "playback", f"{value}%"
         )
-
-        return self.output()
 
     def set_output_enabled(self, enabled):
 
-        self.command(
-            self.OUTPUT_CARD,
-            "sset",
-            self.OUTPUT_CONTROL,
+        return self.write_direction(
+            "output", "pswitch",
+            "playback",
             "unmute" if enabled else "mute"
         )
-
-        return self.output()
 
     def set_gain(self, value):
 
         value = max(0, min(100, int(value)))
 
-        self.command(
-            self.INPUT_CARD,
-            "sset",
-            self.INPUT_CONTROL,
-            f"{value}%"
+        return self.write_direction(
+            "input", "cvolume",
+            "capture", f"{value}%"
         )
-
-        return self.microphone()
 
     def set_microphone_enabled(self, enabled):
 
-        self.command(
-            self.INPUT_CARD,
-            "sset",
-            self.INPUT_CONTROL,
+        return self.write_direction(
+            "input", "cswitch",
+            "capture",
             "cap" if enabled else "nocap"
         )
 
-        return self.microphone()
-
     def set_agc(self, enabled):
 
-        self.command(
-            self.INPUT_CARD,
-            "sset",
-            self.AGC_CONTROL,
+        card = self.INPUT_CARD
+
+        if not card:
+            raise OSError("Microfone indisponivel")
+
+        controls = self.mixer.discover(card)
+
+        control = self.mixer.find_agc(controls)
+
+        self.mixer.write(
+            card, control,
             "on" if enabled else "off"
         )
 

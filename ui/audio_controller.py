@@ -1,8 +1,16 @@
 import subprocess
+from .audio_test_controller import AudioTestController
+from .screens.audio_test import (
+    TEST_INPUT, TEST_OUTPUT,
+    TEST_ACTION, TEST_BACK
+)
 
 from .providers.audio import AudioProvider
 from .components import contains
 from .navigation import BACK
+from .audio_selection_controller import (
+    AudioSelectionController, SELECT_DEVICE
+)
 
 
 OUTPUT = (12, 76, 468, 146)
@@ -21,13 +29,19 @@ class AudioController:
         "audio",
         "audio_output",
         "audio_microphone",
-        "audio_voice"
+        "audio_voice",
+        "audio_select_input",
+        "audio_select_output",
+        "audio_test_input",
+        "audio_test_output"
     )
 
     def __init__(self, navigation):
 
         self.navigation = navigation
         self.provider = AudioProvider()
+        self.audio_test = AudioTestController()
+        self.selection = AudioSelectionController(self)
         self.message = ""
 
     @property
@@ -66,6 +80,74 @@ class AudioController:
             return True
 
     def _handle_touch(self, x, y):
+
+        if self.page in (
+            "audio_test_input",
+            "audio_test_output"
+        ):
+
+            direction = (
+                "input"
+                if self.page == "audio_test_input"
+                else "output"
+            )
+
+            if self.audio_test.busy:
+
+                if (
+                    contains(TEST_ACTION, x, y)
+                    or contains(BACK, x, y)
+                ):
+
+                    self.audio_test.cancel()
+                    return True
+
+                return False
+
+            if (
+                contains(BACK, x, y)
+                or contains(TEST_BACK, x, y)
+            ):
+
+                return self.open(
+                    "audio_microphone"
+                    if direction == "input"
+                    else "audio_output"
+                )
+
+            if contains(TEST_ACTION, x, y):
+
+                return self.audio_test.start(direction)
+
+            return False
+
+        if (
+            self.page == "audio_output"
+            and contains(TEST_OUTPUT, x, y)
+        ):
+
+            if self.audio_test.start("output"):
+                return self.open("audio_test_output")
+
+        if (
+            self.page == "audio_microphone"
+            and contains(TEST_INPUT, x, y)
+        ):
+
+            if self.audio_test.start("input"):
+                return self.open("audio_test_input")
+
+
+        if self.page in self.selection.PAGES:
+            return self.selection.handle_touch(x, y)
+
+        if self.page in ("audio_output", "audio_microphone"):
+            if contains(SELECT_DEVICE, x, y):
+                return self.selection.open(
+                    "input" if self.page == "audio_microphone"
+                    else "output"
+                )
+
 
         if contains(BACK, x, y):
 

@@ -1,6 +1,13 @@
 from PIL import Image, ImageDraw
 
 from ..theme import font
+from ..audio_selection_controller import SELECT_DEVICE
+from .audio_selection import render_audio_selection
+from .audio_test import (
+    render_audio_test,
+    TEST_INPUT,
+    TEST_OUTPUT
+)
 
 from ..components import (
     BACKGROUND, PANEL, FOREGROUND,
@@ -96,14 +103,14 @@ def audio_menu(canvas, controller):
 def level(canvas, label, value):
 
     canvas.text(
-        (24, 96), label,
+        (24, 106), label,
         font=font(23, bold=True),
         fill=FOREGROUND,
         anchor="lm"
     )
 
     canvas.text(
-        (456, 96),
+        (456, 106),
         f"{value}%" if value is not None else "--",
         font=font(29, bold=True),
         fill=ACCENT,
@@ -150,6 +157,22 @@ def audio_control(canvas, controller, output):
         controller.provider.output()
         if output
         else controller.provider.microphone()
+    )
+
+    direction = "output" if output else "input"
+
+    selected = controller.provider.selector.resolve(direction)
+    preference = controller.provider.selector.config.get(direction)
+
+    name = (
+        selected["id"] if selected
+        else preference["card"] or "Automatico"
+    )
+
+    button(
+        canvas, SELECT_DEVICE,
+        name[:30] + "  >",
+        color=PANEL, size=15
     )
 
     if not data["available"]:
@@ -203,7 +226,7 @@ def audio_control(canvas, controller, output):
 
         canvas.text(
             (24, 270),
-            "Headphones - PCM",
+            "Controle ALSA",
             font=font(17),
             fill=SECONDARY,
             anchor="lm"
@@ -243,6 +266,14 @@ def audio_control(canvas, controller, output):
             color=GREEN if active else PANEL,
             size=19
         )
+
+    button(
+        canvas,
+        TEST_OUTPUT if output else TEST_INPUT,
+        "Testar alto-falante" if output else "Testar microfone",
+        color=GREEN if output else "#2049ad",
+        size=19
+    )
 
     if controller.message:
 
@@ -285,6 +316,65 @@ def audio_voice(canvas):
 
 
 def render_audio(controller):
+
+    try:
+
+        return _render_audio(controller)
+
+    except (OSError, ValueError) as exc:
+
+        print(
+            f"AUDIO: render error {exc}",
+            flush=True
+        )
+
+        image = Image.new(
+            "RGB", (480, 320), BACKGROUND
+        )
+
+        canvas = ImageDraw.Draw(image)
+
+        header(canvas, "Audio")
+
+        canvas.text(
+            (240, 125),
+            "Configuracao indisponivel",
+            font=font(22, bold=True),
+            fill="#f87171",
+            anchor="mm"
+        )
+
+        canvas.text(
+            (240, 170),
+            "Verifique config/audio.json",
+            font=font(18),
+            fill=SECONDARY,
+            anchor="mm"
+        )
+
+        canvas.text(
+            (240, 220),
+            "Preferencias preservadas",
+            font=font(16),
+            fill=ACCENT,
+            anchor="mm"
+        )
+
+        return image
+
+
+def _render_audio(controller):
+
+    if controller.page in (
+        "audio_test_input",
+        "audio_test_output"
+    ):
+        return render_audio_test(controller)
+
+
+    if controller.page in controller.selection.PAGES:
+        return render_audio_selection(controller)
+
 
     image = Image.new(
         "RGB", (480, 320), BACKGROUND
