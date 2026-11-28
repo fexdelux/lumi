@@ -90,6 +90,7 @@ class LumiFallbackSkill(FallbackSkill):
 
             self.log.info(
                 f"Prompt tokens: {result['prompt_tokens']} | "
+                f"Cached tokens: {result['cached_tokens']} | "
                 f"Prompt time: {result['prompt_seconds']:.2f}s"
             )
 

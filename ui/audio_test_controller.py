@@ -1,4 +1,7 @@
 import subprocess
+from speech.resources import resource_lock
+from speech.process import SpeechCancelled
+
 from threading import Thread, Event, Lock
 from time import monotonic
 
@@ -161,23 +164,29 @@ class AudioTestController:
                 self.cancelled
             )
 
-            if direction == "input":
+            with resource_lock(
+                "audio",
+                cancel=self.cancelled,
+                timeout=5
+            ):
 
-                result = provider.test_microphone(
-                    self.update
-                )
+                if direction == "input":
 
-            else:
+                    result = provider.test_microphone(
+                        self.update
+                    )
 
-                self.update("playing")
-                result = provider.test_output()
+                else:
+
+                    self.update("playing")
+                    result = provider.test_output()
 
             if self.cancelled.is_set():
                 raise TestCancelled()
 
             self.update("completed", result=result)
 
-        except TestCancelled:
+        except (TestCancelled, SpeechCancelled):
 
             self.update("cancelled")
 

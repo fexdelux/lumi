@@ -1,5 +1,13 @@
 import json
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path.home() / "lumi"))
+
+from speech.resources import resource_lock
+
+
 from threading import Lock
 from urllib.request import Request, build_opener, ProxyHandler
 
@@ -25,7 +33,7 @@ class OllamaClient:
             "system": SYSTEM_PROMPT,
             "prompt": prompt,
             "stream": False,
-            "keep_alive": 0,
+            "keep_alive": -1,
             "options": MODEL_OPTIONS
         }
 
@@ -38,7 +46,9 @@ class OllamaClient:
             method="POST"
         )
 
-        with self._lock:
+        with self._lock, resource_lock(
+            "inference", timeout=30
+        ):
 
             with self._opener.open(
                 request,
@@ -71,6 +81,7 @@ class OllamaClient:
             ),
             "tokens": result.get("eval_count", 0),
             "prompt_tokens": result.get("prompt_eval_count", 0),
+            "cached_tokens": result.get("prompt_eval_cached_count", 0),
             "prompt_seconds": (
                 result.get("prompt_eval_duration", 0) / 1e9
             )

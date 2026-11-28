@@ -11,6 +11,7 @@ from threading import Event, Lock, Thread
 from .config import SpeechConfig
 from .cache import SpeechCache
 from .engine import synthesize
+from .resources import resource_lock
 from .playback import AudioPlayback
 from .process import SpeechCancelled
 from .providers.base import SpeechError
@@ -262,12 +263,33 @@ class SpeechManager:
 
                         self._state("processing")
 
-                        synthesize(
-                            engine,
-                            text,
-                            output,
-                            cancel=cancel
-                        )
+                        if name == "piper":
+
+                            with resource_lock(
+                                "inference",
+                                cancel=cancel,
+                                timeout=30
+                            ):
+
+                                logger.info(
+                                    "Inference resource acquired: piper"
+                                )
+
+                                synthesize(
+                                    engine,
+                                    text,
+                                    output,
+                                    cancel=cancel
+                                )
+
+                        else:
+
+                            synthesize(
+                                engine,
+                                text,
+                                output,
+                                cancel=cancel
+                            )
 
                         self._check_cancel(cancel)
 
@@ -293,12 +315,18 @@ class SpeechManager:
 
                 self._check_cancel(cancel)
 
-                self._state("speaking")
+                with resource_lock(
+                    "audio",
+                    cancel=cancel,
+                    timeout=10
+                ):
 
-                self.playback.play(
-                    audio,
-                    cancel=cancel
-                )
+                    self._state("speaking")
+
+                    self.playback.play(
+                        audio,
+                        cancel=cancel
+                    )
 
                 return {
                     "status": "completed",
