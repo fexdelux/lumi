@@ -99,6 +99,19 @@ class SpeechService:
 
             self.emit("lumi.display.error")
 
+    def on_test(self, message):
+
+        self.on_speak(
+            Message(
+                "speak",
+                {
+                    "utterance":
+                        "Olá! Eu sou a Lumi. "
+                        "Esta é a minha voz."
+                }
+            )
+        )
+
     def on_completed(self, future):
 
         try:
@@ -141,6 +154,7 @@ class SpeechService:
         signal.signal(signal.SIGINT, self.stop)
 
         self.bus.on("speak", self.on_speak)
+        self.bus.on("lumi.tts.test", self.on_test)
 
         self.bus.on(
             "mycroft.stop",

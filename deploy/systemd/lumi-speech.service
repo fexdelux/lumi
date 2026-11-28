@@ -1,0 +1,30 @@
+[Unit]
+Description=LUMI - Speech Service
+After=lumi-messagebus.service sound.target
+Requires=lumi-messagebus.service
+PartOf=lumi-messagebus.service
+
+[Service]
+Type=simple
+User=lumi_admin
+WorkingDirectory=/home/lumi_admin/lumi
+Environment=HOME=/home/lumi_admin
+Environment=LANG=C.UTF-8
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONIOENCODING=utf-8
+ExecStart=/home/lumi_admin/.venvs/ovos/bin/python /home/lumi_admin/lumi/scripts/lumi-speech-service.py
+
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+KillMode=control-group
+
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

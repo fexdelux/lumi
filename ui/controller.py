@@ -5,6 +5,8 @@ from .processing import ProcessingStatus
 from .navigation import Navigation, BACK
 from .weather_controller import WeatherController
 from .audio_controller import AudioController
+from .voice_controller import VoiceController
+from .screens.voice import render_voice
 from .skills_controller import SkillsController
 from .screens.skills import render_skills
 from .screens.audio import render_audio
@@ -49,6 +51,7 @@ class UIController:
         self.navigation = Navigation()
         self.weather = WeatherController(self.navigation)
         self.audio = AudioController(self.navigation)
+        self.voice = VoiceController(self.navigation)
         self.skills = SkillsController(self.navigation)
         self.power = PowerProvider()
         self.display = DisplayProvider()
@@ -123,6 +126,15 @@ class UIController:
         if self.page in self.skills.PAGES:
 
             changed = self.skills.handle_touch(x, y)
+
+            if changed:
+                self.revision += 1
+
+            return changed
+
+        if self.page in self.voice.PAGES:
+
+            changed = self.voice.handle_touch(x, y)
 
             if changed:
                 self.revision += 1
@@ -229,6 +241,9 @@ class UIController:
 
         if self.page in self.skills.PAGES:
             return render_skills(self.skills)
+
+        if self.page in self.voice.PAGES:
+            return render_voice(self.voice)
 
         if self.page in self.audio.PAGES:
             return render_audio(self.audio)

@@ -1,4 +1,6 @@
 import json
+import os
+import tempfile
 import math
 import re
 from pathlib import Path
@@ -123,6 +125,50 @@ class SpeechConfig:
             ) from exc
 
         return self.validate(data)
+
+    def save(self, data):
+
+        self.validate(data)
+
+        self.path.parent.mkdir(
+            parents=True, exist_ok=True
+        )
+
+        temporary = None
+
+        try:
+
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=self.path.parent,
+                prefix=".speech-",
+                delete=False
+            ) as file:
+
+                temporary = Path(file.name)
+
+                json.dump(
+                    data,
+                    file,
+                    ensure_ascii=False,
+                    indent=2
+                )
+
+                file.write("\n")
+                file.flush()
+                os.fsync(file.fileno())
+
+            temporary.chmod(0o600)
+
+            temporary.replace(self.path)
+
+        finally:
+
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+
+        return data
 
     def engines(self, data=None):
 

@@ -9,6 +9,7 @@ from queue import Queue, Empty
 from time import monotonic
 
 from ovos_bus_client import MessageBusClient
+from ovos_bus_client.message import Message
 
 
 HOME = Path.home()
@@ -39,6 +40,24 @@ controller.skills.cache.notify = (
 touch_reader = TouchReader(events)
 audio_monitor = AudioMonitor(events)
 bus = MessageBusClient()
+
+def request_voice_test():
+
+    if not bus.connected_event.is_set():
+        from speech.providers.base import SpeechError
+        raise SpeechError("MessageBus indisponivel")
+
+    bus.emit(
+        Message(
+            "lumi.tts.test",
+            {},
+            {"source": "lumi-display"}
+        )
+    )
+
+
+controller.voice.request_test = request_voice_test
+
 
 
 EVENTS = {
