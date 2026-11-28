@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "enabled": true,
+  "engine": "piper",
+  "fallback": "espeak",
+  "language": "pt-BR",
+  "piper": {
+    "model": "pt_BR-faber-medium",
+    "length_scale": 1.0,
+    "timeout": 90
+  },
+  "espeak": {
+    "voice": "pt-br+f3",
+    "speed": 160,
+    "pitch": 63,
+    "amplitude": 100,
+    "timeout": 15
+  },
+  "cache": {
+    "enabled": true,
+    "max_size_mb": 50
+  }
+}
