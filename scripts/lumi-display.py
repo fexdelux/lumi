@@ -24,7 +24,7 @@ from ui.touch import TouchReader
 from ui.providers.audio_monitor import AudioMonitor
 
 
-VERSION = "0.4.0-rc.1"
+VERSION = "0.5.0"
 
 
 TTS_TIMEOUT = 240.0
