@@ -1,4 +1,5 @@
 from threading import Lock
+from ovos_bus_client.message import Message
 from time import monotonic
 
 from ovos_utils import classproperty
@@ -63,6 +64,13 @@ class LumiFallbackSkill(FallbackSkill):
 
         try:
             self.log.info("LUMI: Starting local inference")
+
+            try:
+                self.bus.emit(
+                    Message("lumi.processing.ollama")
+                )
+            except Exception:
+                self.log.warning("Processing notification failed")
 
             result = self.client.generate(prompt)
 

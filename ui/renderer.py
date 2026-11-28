@@ -54,7 +54,7 @@ def format_date(now):
     return f"{weekday}, {now.day} de {month}"
 
 
-def render(state="aguardando", now=None):
+def render(state="aguardando", now=None, processing=None):
 
     now = now or datetime.now()
 
@@ -237,23 +237,40 @@ def render(state="aguardando", now=None):
         draw_icon(
             canvas,
             state,
-            240, 132,
+            240, 112 if state == "processando" else 132,
             foreground
         )
 
         label, description = STATUS[state]
 
-        text(
-            label,
-            240, 245, 39,
-            bold=True
-        )
+        if state == "processando" and processing:
 
-        text(
-            description,
-            240, 285, 19,
-            color=secondary
-        )
+            description, elapsed = processing
+
+            text(label, 240, 211, 34, bold=True)
+
+            text(
+                description,
+                240, 251, 20,
+                color=secondary
+            )
+
+            text(
+                elapsed,
+                240, 290, 30,
+                bold=True,
+                mono=True
+            )
+
+        else:
+
+            text(label, 240, 245, 39, bold=True)
+
+            text(
+                description,
+                240, 285, 19,
+                color=secondary
+            )
 
     return image
 

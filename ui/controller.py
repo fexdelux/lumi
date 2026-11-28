@@ -1,6 +1,7 @@
 from PIL import ImageDraw
 
 from .renderer import render
+from .processing import ProcessingStatus
 from .navigation import Navigation, BACK
 from .weather_controller import WeatherController
 from .audio_controller import AudioController
@@ -52,6 +53,7 @@ class UIController:
         self.power = PowerProvider()
         self.display = DisplayProvider()
 
+        self.processing = ProcessingStatus()
         self.pending_power = None
         self.revision = 0
 
@@ -197,7 +199,10 @@ class UIController:
                 self.pending_power = None
                 self.revision += 1
 
-            return render(state)
+            return render(
+                state,
+                processing=self.processing.snapshot()
+            )
 
         if self.pending_power:
 

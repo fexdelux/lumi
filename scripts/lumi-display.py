@@ -26,7 +26,7 @@ from ui.providers.audio_monitor import AudioMonitor
 VERSION = "0.4.0-rc.1"
 
 
-SPEAK_DURATION = 2.0
+TTS_TIMEOUT = 240.0
 ERROR_DURATION = 5.0
 STATE_TIMEOUT = 160.0
 
@@ -44,8 +44,9 @@ bus = MessageBusClient()
 EVENTS = {
     "recognizer_loop:record_begin": "escutando",
     "recognizer_loop:record_end": "processando",
-    "recognizer_loop:utterance": "processando",
-    "speak": "falando",
+    "recognizer_loop:utterance": "intent_start",
+    "lumi.processing.ollama": "ollama_start",
+    "speak": "tts_pending",
     "recognizer_loop:audio_output_start": "audio_start",
     "recognizer_loop:audio_output_end": "aguardando",
     "complete_intent_failure": "erro",
@@ -60,6 +61,14 @@ def create_handler(state):
         events.put(state)
 
     return handler
+
+
+def handle_tts_state(message):
+
+    state = message.data.get("state")
+
+    if state in ("processing", "speaking", "idle"):
+        events.put(("tts_state", state))
 
 
 def seconds_until_next_minute():
@@ -84,6 +93,8 @@ def main():
     for event, state in EVENTS.items():
         bus.on(event, create_handler(state))
 
+    bus.on("lumi.tts.state", handle_tts_state)
+
     bus.run_in_thread()
 
     try:
@@ -105,6 +116,7 @@ def main():
             state = "aguardando"
             deadline = None
             last_frame = None
+            tts_active = False
 
             while True:
 
@@ -113,6 +125,8 @@ def main():
                 if deadline is not None and now >= deadline:
                     state = "aguardando"
                     deadline = None
+                    tts_active = False
+                    controller.processing.reset()
 
                 # Redesenha somente quando o estado
                 # ou o minuto mudar.
@@ -168,6 +182,9 @@ def main():
                         else ("finished", test.snapshot()["revision"])
                     )
 
+                if state == "processando":
+                    refresh = controller.processing.snapshot()
+
                 frame = (
                     state,
                     clock,
@@ -189,6 +206,9 @@ def main():
                     last_frame = frame
 
                 timeout = seconds_until_next_minute()
+
+                if state == "processando":
+                    timeout = min(timeout, 1.0)
 
                 if weather_active:
                     timeout = min(
@@ -226,6 +246,32 @@ def main():
 
                 except Empty:
                     continue
+
+                if (
+                    isinstance(event, tuple)
+                    and event[0] == "tts_state"
+                ):
+
+                    tts_state = event[1]
+
+                    if tts_state == "processing":
+
+                        tts_active = True
+                        event = "tts_synthesis"
+
+                    elif tts_state == "speaking":
+
+                        tts_active = True
+                        event = "audio_start"
+
+                    elif tts_state == "idle":
+
+                        tts_active = False
+
+                        if state == "erro":
+                            continue
+
+                        event = "aguardando"
 
                 if isinstance(event, tuple):
 
@@ -294,7 +340,7 @@ def main():
                     break
 
                 if event == "handled":
-                    if state in ("falando", "erro"):
+                    if tts_active or state in ("falando", "erro"):
                         continue
 
                     event = "aguardando"
@@ -303,23 +349,43 @@ def main():
                     if controller.audio.audio_test.busy:
                         controller.audio.audio_test.cancel()
 
-                if event == "audio_start":
+                if event == "intent_start":
+
+                    controller.processing.start("intent")
+                    state = "processando"
+                    deadline = monotonic() + STATE_TIMEOUT
+
+                elif event == "ollama_start":
+
+                    controller.processing.update("ollama")
+                    state = "processando"
+                    deadline = monotonic() + STATE_TIMEOUT
+
+                elif event == "audio_start":
 
                     state = "falando"
                     deadline = monotonic() + STATE_TIMEOUT
 
-                elif event == "falando":
+                elif event in ("tts_pending", "tts_synthesis"):
 
-                    state = "falando"
-                    deadline = monotonic() + SPEAK_DURATION
+                    tts_active = True
+
+                    controller.processing.update(
+                        "tts" if event == "tts_synthesis" else "audio"
+                    )
+
+                    state = "processando"
+                    deadline = monotonic() + TTS_TIMEOUT
 
                 elif event == "erro":
 
+                    tts_active = False
                     state = "erro"
                     deadline = monotonic() + ERROR_DURATION
 
                 elif event == "aguardando":
 
+                    controller.processing.reset()
                     state = "aguardando"
                     deadline = None
 
