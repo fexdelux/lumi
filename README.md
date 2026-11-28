@@ -5,7 +5,7 @@ to run on resource-constrained embedded hardware.
 
 ## Current version
 
-**0.4.0-rc.1 — Stability & Consolidation**
+**0.5.0 — Text-to-Speech**
 
 ## Project goals
 
@@ -18,7 +18,7 @@ to run on resource-constrained embedded hardware.
 
 ## Architecture
 
-- Raspberry Pi OS Lite
+- Debian 13 (ARM64)
 - OpenVoiceOS
 - Ollama
 - ALSA
@@ -45,7 +45,14 @@ to run on resource-constrained embedded hardware.
 - Weather update locking and global cooldown.
 - Safe reboot and shutdown through the touchscreen.
 - Local network isolation for core services.
-- 105 automated regression tests.
+- Piper Neural text-to-speech.
+- eSpeak NG fallback.
+- Persistent speech audio cache.
+- Touchscreen voice configuration.
+- Automatic Speech Service startup.
+- Cross-process resource coordination.
+- Persistent Ollama model and prompt cache.
+- 115 automated regression tests.
 
 ## Audio configuration
 
@@ -67,31 +74,37 @@ Installation and system configuration:
 
 https://github.com/fexdelux/lumi-config
 
-## Release candidate status
+## Text-to-Speech
+
+The default neural voice is pt_BR-faber-medium.
+
+Voice settings are available through:
+
+Settings > Audio > Voice
+
+The Speech Service starts automatically through systemd.
+
+Local speech configuration:
+
+    cp -n config/speech.example.json config/speech.json
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Benchmarks](docs/BENCHMARKS.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Known limitations](docs/LIMITATIONS.md)
+
+## Validation status
 
 Validated on Raspberry Pi 3 with 1 GB RAM.
 
-This release candidate consolidates the existing
-software before the introduction of Text-to-Speech.
+- 115 automated regression tests passed.
+- Automatic service startup after reboot.
+- Local LLM inference and neural speech synthesis.
+- Network-restricted conversation.
+- Persistent Ollama model and prompt cache.
+- Touchscreen voice and cache management.
 
-Pending final validation:
-
-- Clean installation on a separate SD card.
-- Power supply replacement and validation.
-- Continuous 24-hour stability test.
-- Fully disconnected offline boot.
-- Final provisioning alignment.
-
-Local LLM inference is operational, but response
-accuracy and latency remain limited by the model
-and available hardware.
-
-## Roadmap
-
-- 0.4.0 - Stability and consolidation
-- 0.5.0 - Text-to-Speech
-- 0.6.0 - Speech-to-Text
-- 0.7.0 - Wake Word
-- 0.8.0 - Offline voice assistant
-- 0.9.0 - LUMI OS
-- 1.0.0 - LUMI Genesis
+Clean installation and extended stability validation
+remain pending.

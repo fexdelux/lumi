@@ -1,5 +1,59 @@
 # Changelog
 
+## [0.5.0] - 2026-11-28
+
+### Text-to-Speech
+
+#### Added
+
+- Piper Neural and eSpeak NG speech engines.
+- Speech Manager with queue and cancellation.
+- Dynamic ALSA playback.
+- Persistent speech configuration.
+- Persistent speech audio cache.
+- Automatic eSpeak fallback.
+- MessageBus speech integration.
+- LCD processing stages and elapsed timer.
+- Touchscreen voice engine selection.
+- Voice speed and fallback settings.
+- Voice testing and cache management.
+- Systemd Speech Service.
+- Cross-process inference and audio resource locks.
+- Ollama persistent model configuration.
+- Prompt cache reuse metrics.
+- 10 additional automated regression tests.
+
+#### Validated
+
+- 115 automated regression tests.
+- Neural TTS on Raspberry Pi 3 ARM64.
+- Speech Service automatic startup.
+- Piper synthesis with Ollama remaining loaded.
+- Audio cache reuse.
+- Touchscreen voice configuration.
+- Network-restricted conversation after reboot.
+
+#### Performance
+
+- Cold CLI response: 45.561 seconds.
+- Repeated warm CLI response: approximately 4.055 seconds.
+- Observed latency reduction: approximately 91.1 percent.
+- Maximum observed prompt cache reuse: 98.8 percent.
+- Cached audio preparation: approximately 35 milliseconds.
+
+#### Known limitations
+
+- LLM accuracy remains limited.
+- Uncached Piper synthesis may be slow.
+- Physical concurrent ALSA validation remains pending.
+- Clean installation and long-duration validation are pending.
+- Fully disconnected physical boot is pending.
+- Intermittent undervoltage has been observed.
+- OpenVoiceOS startup and shutdown timeouts remain.
+- CLI request correlation is pending.
+
+See docs/LIMITATIONS.md for additional details.
+
 ## [0.4.0-rc.1] - 2026-11-28
 
 ### Stability & Consolidation
