@@ -5,7 +5,7 @@ to run on resource-constrained embedded hardware.
 
 ## Current version
 
-**0.3.8 — Dynamic Audio**
+**0.4.0-rc.1 — Stability & Consolidation**
 
 ## Project goals
 
@@ -40,6 +40,12 @@ to run on resource-constrained embedded hardware.
 - Persistent audio preferences.
 - Speaker and microphone diagnostics.
 - Automatic audio hardware monitoring.
+- Automatic touchscreen recovery.
+- Asynchronous skills inventory cache.
+- Weather update locking and global cooldown.
+- Safe reboot and shutdown through the touchscreen.
+- Local network isolation for core services.
+- 105 automated regression tests.
 
 ## Audio configuration
 
@@ -60,6 +66,25 @@ touchscreen settings menu.
 Installation and system configuration:
 
 https://github.com/fexdelux/lumi-config
+
+## Release candidate status
+
+Validated on Raspberry Pi 3 with 1 GB RAM.
+
+This release candidate consolidates the existing
+software before the introduction of Text-to-Speech.
+
+Pending final validation:
+
+- Clean installation on a separate SD card.
+- Power supply replacement and validation.
+- Continuous 24-hour stability test.
+- Fully disconnected offline boot.
+- Final provisioning alignment.
+
+Local LLM inference is operational, but response
+accuracy and latency remain limited by the model
+and available hardware.
 
 ## Roadmap
 
