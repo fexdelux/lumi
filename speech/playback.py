@@ -1,5 +1,7 @@
 import shutil
 import subprocess
+from threading import Event
+from .process import run_process
 from pathlib import Path
 
 from ui.providers.audio_selector import AudioSelector
@@ -44,14 +46,15 @@ class AudioPlayback:
             str(filename)
         ]
 
-    def play(self, filename, timeout=120):
+    def play(self, filename, timeout=120, cancel=None):
+
+        cancel = cancel if cancel is not None else Event()
 
         try:
-            subprocess.run(
+            run_process(
                 self.command(filename),
-                capture_output=True,
                 timeout=timeout,
-                check=True
+                cancel=cancel
             )
 
         except (

@@ -1,4 +1,6 @@
 import subprocess
+from threading import Event
+from .process import run_process
 import tempfile
 import wave
 from pathlib import Path
@@ -6,7 +8,9 @@ from pathlib import Path
 from .providers.base import SpeechError
 
 
-def synthesize(engine, text, output):
+def synthesize(engine, text, output, cancel=None):
+
+    cancel = cancel if cancel is not None else Event()
 
     if not isinstance(text, str) or not text.strip():
         raise SpeechError("Texto vazio ou invalido")
@@ -27,14 +31,11 @@ def synthesize(engine, text, output):
         temporary = Path(directory) / "speech.wav"
 
         try:
-            subprocess.run(
+            run_process(
                 engine.command(temporary),
-                input=text.strip() + "\n",
-                text=True,
-                encoding="utf-8",
-                capture_output=True,
                 timeout=engine.timeout,
-                check=True
+                cancel=cancel,
+                text=text.strip() + "\n"
             )
 
             with wave.open(str(temporary), "rb") as wav:
