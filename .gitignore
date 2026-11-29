@@ -51,3 +51,5 @@ Thumbs.db
 # Text-to-Speech runtime
 /models/tts/
 /config/speech.json
+
+/models/stt/
