@@ -73,8 +73,22 @@ class VoskEngine(STTEngine):
         if len(pcm) > self.sample_rate * 2 * 30:
             raise STTError("Audio excede limite de 30 segundos")
 
+        return self.recognize_stream(
+            (
+                pcm[offset:offset + 4000]
+                for offset in range(0, len(pcm), 4000)
+            ),
+            cancel=cancel,
+        )
+
+    def recognize_stream(self, blocks, cancel=None):
+
+        cancel = cancel if cancel is not None else Event()
+
         if self._model is None:
             raise STTError("Modelo STT nao carregado")
+
+        total_bytes = 0
 
         from vosk import KaldiRecognizer
 
@@ -111,11 +125,18 @@ class VoskEngine(STTEngine):
 
             recognizer.SetWords(True)
 
-            for offset in range(0, len(pcm), 4000):
+            for block in blocks:
 
                 check()
 
-                block = pcm[offset:offset + 4000]
+                if not isinstance(block, bytes) \
+                        or not block or len(block) % 2:
+                    raise STTError("Bloco PCM invalido")
+
+                total_bytes += len(block)
+
+                if total_bytes > self.sample_rate * 2 * 30:
+                    raise STTError("Limite PCM excedido")
 
                 if recognizer.AcceptWaveform(block):
                     collect(recognizer.Result())
@@ -143,7 +164,7 @@ class VoskEngine(STTEngine):
             text=" ".join(s for s in segments if s).strip(),
             engine=self.name,
             confidence=confidence,
-            audio_seconds=len(pcm) / (2 * self.sample_rate),
+            audio_seconds=total_bytes / (2 * self.sample_rate),
             decode_seconds=time.monotonic() - start,
         )
 
