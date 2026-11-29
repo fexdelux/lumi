@@ -461,7 +461,7 @@ def main():
 
                             bus.emit(Message(
                                 "lumi.stt.start",
-                                {"seconds": 12},
+                                {},
                                 request_context(
                                     voice_request,
                                     "lumi-display",

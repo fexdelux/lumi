@@ -6,6 +6,8 @@ from .navigation import Navigation, BACK
 from .weather_controller import WeatherController
 from .audio_controller import AudioController
 from .voice_controller import VoiceController
+from .stt_controller import STTController
+from .screens.stt import render_stt
 from .screens.voice import render_voice
 from .skills_controller import SkillsController
 from .screens.skills import render_skills
@@ -55,6 +57,7 @@ class UIController:
         self.weather = WeatherController(self.navigation)
         self.audio = AudioController(self.navigation)
         self.voice = VoiceController(self.navigation)
+        self.stt = STTController(self.navigation)
         self.skills = SkillsController(self.navigation)
         self.power = PowerProvider()
         self.display = DisplayProvider()
@@ -133,6 +136,12 @@ class UIController:
             if changed:
                 self.revision += 1
 
+            return changed
+
+        if self.page in self.stt.PAGES:
+            changed = self.stt.handle_touch(x, y)
+            if changed:
+                self.revision += 1
             return changed
 
         if self.page in self.voice.PAGES:
@@ -284,6 +293,9 @@ class UIController:
 
         if self.page in self.skills.PAGES:
             return render_skills(self.skills)
+
+        if self.page in self.stt.PAGES:
+            return render_stt(self.stt)
 
         if self.page in self.voice.PAGES:
             return render_voice(self.voice)

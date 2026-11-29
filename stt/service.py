@@ -10,6 +10,7 @@ from common.correlation import (
 )
 
 from .manager import ListeningManager
+from .config import STTConfig
 from .providers.base import STTCancelled
 
 
@@ -21,6 +22,7 @@ class ListeningService:
     def __init__(self, bus, manager=None):
 
         self.bus = bus
+        self.config = STTConfig()
 
         self.manager = (
             manager if manager is not None
@@ -45,11 +47,22 @@ class ListeningService:
 
     def emit(self, event, value, data=None):
 
+        logged_data = dict(data or {})
+
+        try:
+            diagnostic = self.config.load()["diagnostic_log"]
+        except (OSError, ValueError):
+            diagnostic = False
+
+        if not diagnostic:
+            logged_data.pop("text", None)
+            logged_data.pop("utterances", None)
+
         logger.info(
             "STT event=%s request=%s data=%s",
             event,
             value,
-            data or {},
+            logged_data,
         )
 
         self.bus.emit(
@@ -77,7 +90,30 @@ class ListeningService:
             logger.warning("Request ID invalido")
             return
 
-        seconds = message.data.get("seconds", 12)
+        try:
+            config = self.config.load()
+
+        except (OSError, ValueError):
+
+            self.emit(
+                "lumi.stt.error",
+                value,
+                {"error": "Configuracao STT invalida"},
+            )
+            return
+
+        if not config["enabled"]:
+
+            self.emit(
+                "lumi.stt.error",
+                value,
+                {"error": "Reconhecimento desativado"},
+            )
+            return
+
+        seconds = message.data.get(
+            "seconds", config["capture_seconds"]
+        )
 
         if type(seconds) is not int or not 1 <= seconds <= 30:
 

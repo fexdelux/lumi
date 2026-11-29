@@ -1,4 +1,6 @@
 import json
+import os
+import tempfile
 import re
 
 from pathlib import Path
@@ -26,6 +28,8 @@ class STTConfig:
         with path.open(encoding="utf-8") as file:
             data = json.load(file)
 
+        data.setdefault("diagnostic_log", False)
+
         self.validate(data)
 
         return data
@@ -42,6 +46,9 @@ class STTConfig:
 
         if type(data.get("enabled")) is not bool:
             raise ValueError("Estado STT invalido")
+
+        if type(data.get("diagnostic_log", False)) is not bool:
+            raise ValueError("Diagnostico STT invalido")
 
         if data.get("engine") != "vosk":
             raise ValueError("Motor STT invalido")
@@ -68,3 +75,44 @@ class STTConfig:
 
         if data.get("sample_rate") != 16000:
             raise ValueError("Sample rate invalido")
+
+
+    def save(self, data):
+
+        self.validate(data)
+
+        self.path.parent.mkdir(
+            parents=True, exist_ok=True
+        )
+
+        temporary = None
+
+        try:
+
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=self.path.parent,
+                prefix=".stt-",
+                delete=False,
+            ) as file:
+
+                temporary = Path(file.name)
+
+                json.dump(
+                    data, file,
+                    ensure_ascii=False,
+                    indent=2,
+                )
+
+                file.write("\n")
+                file.flush()
+                os.fsync(file.fileno())
+
+            temporary.chmod(0o600)
+            os.replace(temporary, self.path)
+
+        finally:
+
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
