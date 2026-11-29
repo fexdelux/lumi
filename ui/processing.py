@@ -4,6 +4,8 @@ from time import monotonic
 class ProcessingStatus:
 
     LABELS = {
+        "stt_loading": "Preparando microfone...",
+        "stt_recognized": "Interpretando voz...",
         "intent": "Interpretando solicitação...",
         "ollama": "Gerando resposta com IA...",
         "audio": "Preparando áudio...",

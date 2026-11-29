@@ -12,6 +12,9 @@ from .screens.skills import render_skills
 from .screens.audio import render_audio
 from .screens.weather import render_weather
 from .icons import draw_gear
+from .theme import font
+
+MIC_BUTTON = (160, 4, 320, 58)
 from .components import contains
 
 from .screens.settings import render_settings
@@ -235,6 +238,46 @@ class UIController:
 
             draw_gear(
                 canvas, 444, 30, "#e2e8f0"
+            )
+
+            canvas.rounded_rectangle(
+                MIC_BUTTON,
+                radius=12,
+                fill="#136c40"
+            )
+
+            canvas.rounded_rectangle(
+                (178, 12, 192, 33),
+                radius=7,
+                outline="#ffffff",
+                width=2
+            )
+
+            canvas.arc(
+                (173, 20, 197, 41),
+                0, 180,
+                fill="#ffffff",
+                width=2
+            )
+
+            canvas.line(
+                (185, 41, 185, 47),
+                fill="#ffffff",
+                width=2
+            )
+
+            canvas.line(
+                (177, 47, 193, 47),
+                fill="#ffffff",
+                width=2
+            )
+
+            canvas.text(
+                (250, 31),
+                "Falar",
+                font=font(22, True),
+                fill="#ffffff",
+                anchor="mm"
             )
 
             return image

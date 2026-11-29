@@ -1,6 +1,6 @@
 import queue
 import time
-import uuid
+from common.correlation import new_request_id, validate_request_id
 
 from dataclasses import dataclass
 from threading import Event, Lock, Thread
@@ -35,7 +35,7 @@ class ListeningManager:
         self,
         engine_factory=create_engine,
         stream=None,
-        vad_factory=VoiceActivityDetector,
+        vad_factory=None,
     ):
 
         self.engine_factory = engine_factory
@@ -45,7 +45,14 @@ class ListeningManager:
             else AudioStream()
         )
 
-        self.vad_factory = vad_factory
+        self.vad_factory = (
+            vad_factory if vad_factory is not None
+            else lambda: VoiceActivityDetector(
+                start_frames=10,
+                silence_frames=150,
+                preroll_frames=50,
+            )
+        )
 
         self._busy = Lock()
         self._state_lock = Lock()
@@ -58,11 +65,17 @@ class ListeningManager:
             if self._cancel is not None:
                 self._cancel.set()
 
-    def listen(self, seconds=12, notify=None):
+    def listen(self, seconds=12, notify=None, request_id=None):
 
         if type(seconds) is not int \
                 or not 1 <= seconds <= 30:
             raise STTError("Duracao invalida")
+
+        request_id = (
+            new_request_id()
+            if request_id is None
+            else validate_request_id(request_id)
+        )
 
         if not self._busy.acquire(blocking=False):
             raise STTError("Escuta ja em andamento")
@@ -74,7 +87,6 @@ class ListeningManager:
 
         notify = notify or (lambda state: None)
 
-        request_id = str(uuid.uuid4())
 
         start = time.monotonic()
 

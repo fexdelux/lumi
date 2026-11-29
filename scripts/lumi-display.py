@@ -18,7 +18,13 @@ sys.path.insert(0, str(HOME / "lumi"))
 sys.path.insert(0, str(HOME / "LCD-show/lumi-lcd"))
 
 from framebuffer import Framebuffer
-from ui.controller import UIController
+from ui.controller import UIController, MIC_BUTTON
+from ui.components import contains
+from common.correlation import (
+    new_request_id,
+    request_context,
+    request_id,
+)
 from ui.framebuffer_device import find_lcd
 from ui.touch import TouchReader
 from ui.providers.audio_monitor import AudioMonitor
@@ -90,6 +96,16 @@ def handle_tts_state(message):
         events.put(("tts_state", state))
 
 
+def handle_stt_event(message):
+
+    events.put((
+        "stt_event",
+        message.msg_type,
+        request_id(message),
+        message.data,
+    ))
+
+
 def seconds_until_next_minute():
 
     now = datetime.now()
@@ -114,6 +130,16 @@ def main():
 
     bus.on("lumi.tts.state", handle_tts_state)
 
+    for name in (
+        "lumi.stt.state",
+        "lumi.stt.error",
+        "lumi.stt.completed",
+        "lumi.tts.completed",
+        "lumi.tts.error",
+        "lumi.tts.cancelled",
+    ):
+        bus.on(name, handle_stt_event)
+
     bus.run_in_thread()
 
     try:
@@ -136,12 +162,24 @@ def main():
             deadline = None
             last_frame = None
             tts_active = False
+            voice_request = None
 
             while True:
 
                 now = monotonic()
 
                 if deadline is not None and now >= deadline:
+                    if voice_request is not None:
+                        bus.emit(Message(
+                            "lumi.stt.stop",
+                            {},
+                            request_context(
+                                voice_request,
+                                "lumi-display",
+                            ),
+                        ))
+                        voice_request = None
+
                     state = "aguardando"
                     deadline = None
                     tts_active = False
@@ -294,6 +332,65 @@ def main():
 
                 if isinstance(event, tuple):
 
+                    if event[0] == "stt_event":
+
+                        _, kind, value, data = event
+
+                        if voice_request is None or value != voice_request:
+                            continue
+
+                        if kind == "lumi.stt.state":
+
+                            phase = data.get("state")
+
+                            if phase == "loading":
+                                controller.processing.update("stt_loading")
+                                state = "processando"
+
+                            elif phase == "listening":
+                                state = "escutando"
+
+                            elif phase == "recognized":
+                                controller.processing.update("stt_recognized")
+                                state = "processando"
+
+                            elif phase == "cancelled":
+                                voice_request = None
+                                controller.processing.reset()
+                                state = "aguardando"
+                                deadline = None
+
+                        elif kind == "lumi.stt.completed":
+
+                            controller.processing.update("intent")
+                            state = "processando"
+
+                        elif kind in (
+                            "lumi.stt.error",
+                            "lumi.tts.error",
+                            "lumi.tts.cancelled",
+                        ):
+
+                            voice_request = None
+                            tts_active = False
+                            state = "erro"
+                            deadline = monotonic() + ERROR_DURATION
+
+                        elif kind == "lumi.tts.completed":
+
+                            voice_request = None
+                            tts_active = False
+                            controller.processing.reset()
+
+                            if data.get("status") == "completed":
+                                state = "aguardando"
+                                deadline = None
+                            else:
+                                state = "erro"
+                                deadline = monotonic() + ERROR_DURATION
+
+                        continue
+
                     if event[0] == "skills_updated":
 
                         controller.skills.updated()
@@ -344,6 +441,35 @@ def main():
 
                         _, x, y = event
 
+                        if (
+                            state == "aguardando"
+                            and controller.page == "home"
+                            and voice_request is None
+                            and contains(MIC_BUTTON, x, y)
+                        ):
+
+                            if not bus.connected_event.is_set():
+                                state = "erro"
+                                deadline = monotonic() + ERROR_DURATION
+                                continue
+
+                            voice_request = new_request_id()
+
+                            controller.processing.start("stt_loading")
+                            state = "processando"
+                            deadline = monotonic() + 480
+
+                            bus.emit(Message(
+                                "lumi.stt.start",
+                                {"seconds": 12},
+                                request_context(
+                                    voice_request,
+                                    "lumi-display",
+                                ),
+                            ))
+
+                            continue
+
                         if controller.handle_touch(
                             x, y, state
                         ):
@@ -357,6 +483,11 @@ def main():
 
                 if event == "shutdown":
                     break
+
+                if voice_request is not None and event in (
+                    "handled", "aguardando"
+                ):
+                    continue
 
                 if event == "handled":
                     if tts_active or state in ("falando", "erro"):

@@ -105,7 +105,7 @@ class ListeningTests(unittest.TestCase):
 
         stream.frames.side_effect = (
             lambda *args: iter(
-                [VOICE] * 10 + [SILENCE] * 60
+                [VOICE] * 10 + [SILENCE] * 160
             )
         )
 
@@ -138,7 +138,7 @@ class ListeningTests(unittest.TestCase):
 
         self.assertAlmostEqual(
             result.audio_seconds,
-            1.2,
+            3.2,
         )
 
     def test_no_speech(self):
