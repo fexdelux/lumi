@@ -53,3 +53,5 @@ Thumbs.db
 /config/speech.json
 
 /models/stt/
+
+/config/stt.json

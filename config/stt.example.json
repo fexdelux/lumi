@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "enabled": true,
+  "engine": "vosk",
+  "language": "pt-BR",
+  "model": "vosk-model-small-pt-0.3",
+  "capture_seconds": 6,
+  "sample_rate": 16000,
+  "max_decode_seconds": 60
+}
