@@ -74,3 +74,28 @@ e integracao com os demais servicos.
 
 Os benchmarks usaram cargas de audio diferentes.
 Nao representam uma comparacao controlada de precisao.
+
+## ADR-WW-002 - Motor oficial
+
+Status: Accepted
+
+microWakeWord is the default wake word engine
+for LUMI Genesis v0.7.0.
+
+Runtime versions:
+- pymicro-wakeword: 2.5.0
+- pymicro-features: 2.0.2
+- numpy: 1.26.4
+- Python: 3.12.16
+
+Wake word: Lumi
+Language: pt-BR
+
+Vosk remains exclusively responsible for STT.
+
+openWakeWord is discontinued as a runtime
+candidate due to resource consumption.
+
+Experimental benchmarks remain in the repository.
+
+Custom Lumi model validation is pending.

@@ -1,0 +1,3 @@
+numpy==1.26.4
+pymicro-features==2.0.2
+pymicro-wakeword==2.5.0
