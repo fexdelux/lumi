@@ -50,3 +50,40 @@
 Manter o Vosk na v0.6.0 e priorizar a conclusão
 da integração funcional da LUMI Genesis.
 As melhorias serão realizadas em uma sprint específica.
+
+
+## TD-002 - Privacidade dos logs OVOS
+
+- Transcrições registradas pelo Core mesmo com
+  diagnostic_log=false no STT.
+- Revisar política de logging e retenção.
+
+## TD-003 - Correlação e concorrência
+
+- Validar isolamento de eventos de outras interações.
+- Validar bloqueio de captura durante feedback.
+- Revisar eventos legados sem UUID.
+- Adicionar testes específicos de sincronização.
+
+## TD-004 - Instalação limpa
+
+- Homologar lumi-config alpha.8 em cartão separado.
+- Validar resolução de dependências e idempotência.
+- Executar teste prolongado de estabilidade.
+
+## TD-005 - Alimentação elétrica
+
+- Histórico de subtensão e throttling: 0x50000.
+- Validar fonte, cabo e estabilidade sob carga.
+
+## TD-006 - Isolamento de rede
+
+- Políticas localhost configuradas nos seis serviços.
+- Validar efetividade do bloqueio externo.
+- Homologar boot fisicamente desconectado.
+
+## Consolidação
+
+TD-001 a TD-006 serão revisadas antes da v1.0.0.
+A v0.6.0 é uma versão funcional de desenvolvimento,
+não uma declaração de estabilidade para produção.

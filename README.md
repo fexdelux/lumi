@@ -5,7 +5,7 @@ to run on resource-constrained embedded hardware.
 
 ## Current version
 
-**0.5.0 — Text-to-Speech**
+**0.6.0 — Speech-to-Text**
 
 ## Project goals
 
@@ -52,7 +52,15 @@ to run on resource-constrained embedded hardware.
 - Automatic Speech Service startup.
 - Cross-process resource coordination.
 - Persistent Ollama model and prompt cache.
-- 115 automated regression tests.
+- Local speech recognition with Vosk.
+- Voice activity detection (VAD).
+- Touchscreen push-to-talk.
+- Correlated STT and TTS events.
+- Visual and spoken error feedback.
+- Persistent STT configuration.
+- Automatic Listening Service startup.
+- Optional STT diagnostic logging.
+- 163 automated regression tests.
 
 ## Audio configuration
 
@@ -99,7 +107,7 @@ Local speech configuration:
 
 Validated on Raspberry Pi 3 with 1 GB RAM.
 
-- 115 automated regression tests passed.
+- 163 automated regression tests passed.
 - Automatic service startup after reboot.
 - Local LLM inference and neural speech synthesis.
 - Network-restricted conversation.
@@ -108,3 +116,20 @@ Validated on Raspberry Pi 3 with 1 GB RAM.
 
 Clean installation and extended stability validation
 remain pending.
+
+
+## Speech-to-Text
+
+Local Portuguese speech recognition using
+Vosk and vosk-model-small-pt-0.3.
+
+Settings > Audio > Recognition
+
+The Listening Service starts through systemd.
+The home screen provides push-to-talk interaction.
+
+STT diagnostic logging is disabled by default.
+OpenVoiceOS logging remains independent.
+
+This development release has known limitations.
+See [Technical debt](docs/technical-debt.md).
