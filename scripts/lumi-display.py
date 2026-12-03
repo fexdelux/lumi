@@ -20,6 +20,7 @@ sys.path.insert(0, str(HOME / "LCD-show/lumi-lcd"))
 from framebuffer import Framebuffer
 from ui.controller import UIController, MIC_BUTTON
 from ui.components import contains
+from common.feedback import stt_feedback
 from common.correlation import (
     new_request_id,
     request_context,
@@ -46,6 +47,17 @@ controller.skills.cache.notify = (
 touch_reader = TouchReader(events)
 audio_monitor = AudioMonitor(events)
 bus = MessageBusClient()
+
+def request_feedback(code):
+
+    if bus.connected_event.is_set():
+
+        bus.emit(Message(
+            "lumi.tts.feedback",
+            {"code": code},
+            {"source": "lumi-display"},
+        ))
+
 
 def request_voice_test():
 
@@ -311,6 +323,9 @@ def main():
 
                     tts_state = event[1]
 
+                    if state in ("erro", "nao_entendi"):
+                        continue
+
                     if tts_state == "processing":
 
                         tts_active = True
@@ -325,7 +340,7 @@ def main():
 
                         tts_active = False
 
-                        if state == "erro":
+                        if state in ("erro", "nao_entendi"):
                             continue
 
                         event = "aguardando"
@@ -373,7 +388,22 @@ def main():
 
                             voice_request = None
                             tts_active = False
-                            state = "erro"
+                            controller.processing.reset()
+
+                            if kind == "lumi.stt.error":
+                                request_feedback(
+                                    stt_feedback(
+                                        str(data.get("error", ""))
+                                    )
+                                )
+
+                            state = (
+                                "nao_entendi"
+                                if kind == "lumi.stt.error"
+                                and data.get("error") == "Transcricao vazia"
+                                else "erro"
+                            )
+
                             deadline = monotonic() + ERROR_DURATION
 
                         elif kind == "lumi.tts.completed":
@@ -453,6 +483,10 @@ def main():
                                 deadline = monotonic() + ERROR_DURATION
                                 continue
 
+                            if not controller.stt_enabled():
+                                request_feedback("stt_disabled")
+                                continue
+
                             voice_request = new_request_id()
 
                             controller.processing.start("stt_loading")
@@ -486,6 +520,12 @@ def main():
 
                 if voice_request is not None and event in (
                     "handled", "aguardando"
+                ):
+                    continue
+
+                if state in ("erro", "nao_entendi") and event in (
+                    "audio_start", "aguardando", "handled",
+                    "tts_pending", "tts_synthesis",
                 ):
                     continue
 

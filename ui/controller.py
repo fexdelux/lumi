@@ -215,6 +215,13 @@ class UIController:
 
         return self.navigation.handle_touch(x, y)
 
+    def stt_enabled(self):
+
+        try:
+            return self.stt.snapshot()["enabled"]
+        except (OSError, ValueError):
+            return False
+
     def render(self, state):
 
         if state != "aguardando":
@@ -249,10 +256,12 @@ class UIController:
                 canvas, 444, 30, "#e2e8f0"
             )
 
+            enabled = self.stt_enabled()
+
             canvas.rounded_rectangle(
                 MIC_BUTTON,
                 radius=12,
-                fill="#136c40"
+                fill="#136c40" if enabled else "#475569"
             )
 
             canvas.rounded_rectangle(
@@ -283,7 +292,7 @@ class UIController:
 
             canvas.text(
                 (250, 31),
-                "Falar",
+                "Falar" if enabled else "Inativo",
                 font=font(22, True),
                 fill="#ffffff",
                 anchor="mm"
