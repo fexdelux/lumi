@@ -6,12 +6,17 @@ from .navigation import Navigation, BACK
 from .weather_controller import WeatherController
 from .audio_controller import AudioController
 from .voice_controller import VoiceController
+from .stt_controller import STTController
+from .screens.stt import render_stt
 from .screens.voice import render_voice
 from .skills_controller import SkillsController
 from .screens.skills import render_skills
 from .screens.audio import render_audio
 from .screens.weather import render_weather
 from .icons import draw_gear
+from .theme import font
+
+MIC_BUTTON = (160, 4, 320, 58)
 from .components import contains
 
 from .screens.settings import render_settings
@@ -52,6 +57,7 @@ class UIController:
         self.weather = WeatherController(self.navigation)
         self.audio = AudioController(self.navigation)
         self.voice = VoiceController(self.navigation)
+        self.stt = STTController(self.navigation)
         self.skills = SkillsController(self.navigation)
         self.power = PowerProvider()
         self.display = DisplayProvider()
@@ -132,6 +138,12 @@ class UIController:
 
             return changed
 
+        if self.page in self.stt.PAGES:
+            changed = self.stt.handle_touch(x, y)
+            if changed:
+                self.revision += 1
+            return changed
+
         if self.page in self.voice.PAGES:
 
             changed = self.voice.handle_touch(x, y)
@@ -203,6 +215,13 @@ class UIController:
 
         return self.navigation.handle_touch(x, y)
 
+    def stt_enabled(self):
+
+        try:
+            return self.stt.snapshot()["enabled"]
+        except (OSError, ValueError):
+            return False
+
     def render(self, state):
 
         if state != "aguardando":
@@ -237,10 +256,55 @@ class UIController:
                 canvas, 444, 30, "#e2e8f0"
             )
 
+            enabled = self.stt_enabled()
+
+            canvas.rounded_rectangle(
+                MIC_BUTTON,
+                radius=12,
+                fill="#136c40" if enabled else "#475569"
+            )
+
+            canvas.rounded_rectangle(
+                (178, 12, 192, 33),
+                radius=7,
+                outline="#ffffff",
+                width=2
+            )
+
+            canvas.arc(
+                (173, 20, 197, 41),
+                0, 180,
+                fill="#ffffff",
+                width=2
+            )
+
+            canvas.line(
+                (185, 41, 185, 47),
+                fill="#ffffff",
+                width=2
+            )
+
+            canvas.line(
+                (177, 47, 193, 47),
+                fill="#ffffff",
+                width=2
+            )
+
+            canvas.text(
+                (250, 31),
+                "Falar" if enabled else "Inativo",
+                font=font(22, True),
+                fill="#ffffff",
+                anchor="mm"
+            )
+
             return image
 
         if self.page in self.skills.PAGES:
             return render_skills(self.skills)
+
+        if self.page in self.stt.PAGES:
+            return render_stt(self.stt)
 
         if self.page in self.voice.PAGES:
             return render_voice(self.voice)

@@ -15,6 +15,9 @@ sys.path.insert(0, str(ROOT))
 from ovos_bus_client import MessageBusClient
 from ovos_bus_client.message import Message
 
+from common.correlation import request_id
+from common.feedback import feedback_text
+
 from speech.manager import SpeechManager
 from speech.process import SpeechCancelled
 from speech.providers.base import SpeechError
@@ -40,13 +43,16 @@ class SpeechService:
             notify=self.on_state
         )
 
-    def emit(self, event, data=None):
+    def emit(self, event, data=None, value=None):
 
         self.bus.emit(
             Message(
                 event,
                 data or {},
-                {"source": "lumi-tts"}
+                {
+                    "source": "lumi-tts",
+                    **({"lumi_request_id": value} if value else {}),
+                }
             )
         )
 
@@ -87,8 +93,12 @@ class SpeechService:
 
             future = self.manager.speak(text)
 
+            value = request_id(message)
+
             future.add_done_callback(
-                self.on_completed
+                lambda completed: self.on_completed(
+                    completed, value
+                )
             )
 
             logger.info("TTS request queued")
@@ -97,7 +107,69 @@ class SpeechService:
 
             logger.error("TTS request rejected: %s", exc)
 
-            self.emit("lumi.display.error")
+            value = request_id(message)
+
+            self.emit("lumi.tts.error", value=value)
+            self.emit("lumi.display.error", value=value)
+
+    def on_feedback(self, message):
+
+        code = message.data.get("code")
+        value = request_id(message)
+
+        if not isinstance(code, str):
+            return
+
+        text = feedback_text(code)
+
+        if not text:
+            return
+
+        try:
+
+            future = self.manager.speak(text)
+
+            future.add_done_callback(
+                lambda completed: self.on_feedback_completed(
+                    completed, value
+                )
+            )
+
+            logger.info("TTS feedback queued: %s", code)
+
+        except SpeechError as exc:
+
+            logger.warning(
+                "TTS feedback unavailable: %s", exc
+            )
+
+            self.emit(
+                "lumi.tts.feedback.error",
+                value=value,
+            )
+
+    def on_feedback_completed(self, future, value):
+
+        try:
+
+            result = future.result()
+
+            self.emit(
+                "lumi.tts.feedback.completed",
+                result,
+                value,
+            )
+
+            logger.info("TTS feedback completed: %s", result)
+
+        except Exception:
+
+            logger.warning("TTS feedback interrupted")
+
+            self.emit(
+                "lumi.tts.feedback.error",
+                value=value,
+            )
 
     def on_test(self, message):
 
@@ -112,7 +184,7 @@ class SpeechService:
             )
         )
 
-    def on_completed(self, future):
+    def on_completed(self, future, value=None):
 
         try:
 
@@ -125,18 +197,25 @@ class SpeechService:
 
             self.emit(
                 "lumi.tts.completed",
-                result
+                result,
+                value
             )
 
         except (SpeechCancelled, CancelledError):
 
             logger.info("TTS cancelled")
 
+            self.emit(
+                "lumi.tts.cancelled",
+                value=value,
+            )
+
         except Exception:
 
             logger.exception("TTS failed")
 
-            self.emit("lumi.display.error")
+            self.emit("lumi.tts.error", value=value)
+            self.emit("lumi.display.error", value=value)
 
     def on_stop(self, message):
 
@@ -154,6 +233,7 @@ class SpeechService:
         signal.signal(signal.SIGINT, self.stop)
 
         self.bus.on("speak", self.on_speak)
+        self.bus.on("lumi.tts.feedback", self.on_feedback)
         self.bus.on("lumi.tts.test", self.on_test)
 
         self.bus.on(

@@ -13,9 +13,10 @@ from .audio_selection_controller import (
 )
 
 
-OUTPUT = (12, 76, 468, 146)
-MICROPHONE = (12, 154, 468, 224)
-VOICE = (12, 232, 468, 302)
+OUTPUT = (12, 72, 468, 126)
+MICROPHONE = (12, 132, 468, 186)
+VOICE = (12, 192, 468, 246)
+STT = (12, 252, 468, 306)
 
 MINUS = (20, 122, 90, 182)
 PLUS = (390, 122, 460, 182)
@@ -167,6 +168,9 @@ class AudioController:
 
             if contains(VOICE, x, y):
                 return self.open("audio_voice")
+
+            if contains(STT, x, y):
+                return self.open("audio_stt")
 
             return False
 

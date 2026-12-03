@@ -39,6 +39,10 @@ STATUS = {
         "FALANDO",
         "Respondendo"
     ),
+    "nao_entendi": (
+        "NÃO ENTENDI",
+        "Por favor, tente novamente"
+    ),
     "erro": (
         "ERRO",
         "Não consegui responder"
@@ -58,7 +62,7 @@ def render(state="aguardando", now=None, processing=None):
 
     now = now or datetime.now()
 
-    theme = THEMES[state]
+    theme = THEMES["aguardando" if state == "nao_entendi" else state]
 
     background = theme["background"]
     foreground = theme["foreground"]
@@ -236,7 +240,7 @@ def render(state="aguardando", now=None, processing=None):
 
         draw_icon(
             canvas,
-            state,
+            "erro" if state == "nao_entendi" else state,
             240, 112 if state == "processando" else 132,
             foreground
         )

@@ -1,5 +1,55 @@
 # Changelog
 
+## [0.6.0] - 2026-12-03
+
+### Speech-to-Text
+
+#### Added
+
+- Local Vosk speech recognition.
+- Concurrent audio capture and recognition.
+- Energy-based voice activity detection.
+- Portuguese speech recognition.
+- Listening Manager and Listening Service.
+- MessageBus request correlation using UUID.
+- Voice interaction through touchscreen.
+- Persistent STT configuration.
+- Configurable capture duration.
+- Optional transcription diagnostic logging.
+- Visual and spoken error feedback.
+- Correlated feedback completion events.
+- STT provisioning in lumi-config alpha.8.
+- 48 additional automated regression tests.
+
+#### Fixed
+
+- Duplicate TTS feedback handlers.
+- Premature LCD reset during voice feedback.
+- Feedback lifecycle synchronization.
+- Empty transcription handling.
+
+#### Validated
+
+- 163 automated regression tests passed.
+- Physical speech recognition on Raspberry Pi 3.
+- Identity skill and local LLM routing.
+- Piper and eSpeak speech output.
+- Cached spoken error feedback.
+- Automatic service startup after reboot.
+- Persistent STT configuration.
+- Localhost-only network policy configuration.
+
+#### Known limitations
+
+- Speech recognition accuracy and latency.
+- OpenVoiceOS transcription logging.
+- Complete cross-interaction event isolation.
+- Independent network enforcement validation.
+- Clean installation and extended stability testing.
+- Historical undervoltage and throttling.
+
+Development release. Not a production stability guarantee.
+
 ## [0.5.0] - 2026-11-28
 
 ### Text-to-Speech

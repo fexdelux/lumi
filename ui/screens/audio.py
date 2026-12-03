@@ -15,7 +15,7 @@ from ..components import (
 )
 
 from ..audio_controller import (
-    OUTPUT, MICROPHONE, VOICE,
+    OUTPUT, MICROPHONE, VOICE, STT,
     MINUS, PLUS, TOGGLE, AGC
 )
 
@@ -34,7 +34,7 @@ def menu_item(canvas, bounds, title, subtitle):
     x, y, right, bottom = bounds
 
     canvas.text(
-        (x + 18, y + 22),
+        (x + 18, y + 16),
         title,
         font=font(21, bold=True),
         fill=FOREGROUND,
@@ -42,7 +42,7 @@ def menu_item(canvas, bounds, title, subtitle):
     )
 
     canvas.text(
-        (x + 18, y + 48),
+        (x + 18, y + 38),
         subtitle,
         font=font(15),
         fill=SECONDARY,
@@ -96,7 +96,13 @@ def audio_menu(canvas, controller):
     menu_item(
         canvas, VOICE,
         "Voz da LUMI",
-        "Motor TTS a configurar"
+        "Sintese de voz (TTS)"
+    )
+
+    menu_item(
+        canvas, STT,
+        "Reconhecimento",
+        "Escuta e diagnostico (STT)"
     )
 
 

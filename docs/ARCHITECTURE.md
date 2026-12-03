@@ -59,3 +59,26 @@ The LUMI Agent Harness will introduce:
 - MCP integration.
 
 The harness is scheduled for version 0.9.0.
+
+
+## Speech-to-Text architecture — v0.6.0
+
+    Touchscreen push-to-talk
+        -> MessageBus
+        -> Listening Service
+        -> ALSA capture / VAD / Vosk
+        -> OpenVoiceOS
+        -> Identity Skill or local Ollama
+        -> Speech Service
+        -> Piper or eSpeak
+        -> ALSA playback
+
+The STT, TTS and display services exchange
+correlated request identifiers. Audio and inference
+resource locks coordinate expensive operations.
+
+Empty recognition produces deterministic visual
+and spoken feedback without LLM inference.
+
+All conversational processing runs locally.
+Complete event isolation remains a technical debt.

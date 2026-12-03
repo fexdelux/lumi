@@ -49,3 +49,19 @@ timeout remain known issues.
 - Persistent conversational memory.
 - Agent Harness and MCP.
 - Bluetooth audio.
+
+
+## v0.6.0 limitations
+
+- Vosk may produce incomplete or empty transcripts.
+- Natural speech speed requires further validation.
+- OpenVoiceOS may log recognized utterances
+  independently of STT diagnostic preferences.
+- Cross-interaction isolation is not fully validated.
+- Network policy is configured but independent
+  enforcement validation remains pending.
+- Clean installation and long-duration testing
+  remain pending.
+- Historical undervoltage remains unresolved.
+
+See technical-debt.md for the consolidation backlog.
