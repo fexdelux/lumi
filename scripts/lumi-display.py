@@ -48,14 +48,14 @@ touch_reader = TouchReader(events)
 audio_monitor = AudioMonitor(events)
 bus = MessageBusClient()
 
-def request_feedback(code):
+def request_feedback(code, value):
 
     if bus.connected_event.is_set():
 
         bus.emit(Message(
             "lumi.tts.feedback",
             {"code": code},
-            {"source": "lumi-display"},
+            request_context(value, "lumi-display"),
         ))
 
 
@@ -149,6 +149,8 @@ def main():
         "lumi.tts.completed",
         "lumi.tts.error",
         "lumi.tts.cancelled",
+        "lumi.tts.feedback.completed",
+        "lumi.tts.feedback.error",
     ):
         bus.on(name, handle_stt_event)
 
@@ -175,6 +177,7 @@ def main():
             last_frame = None
             tts_active = False
             voice_request = None
+            feedback_request = None
 
             while True:
 
@@ -192,6 +195,7 @@ def main():
                         ))
                         voice_request = None
 
+                    feedback_request = None
                     state = "aguardando"
                     deadline = None
                     tts_active = False
@@ -351,6 +355,20 @@ def main():
 
                         _, kind, value, data = event
 
+                        if kind in (
+                            "lumi.tts.feedback.completed",
+                            "lumi.tts.feedback.error",
+                        ):
+
+                            if (
+                                feedback_request is not None
+                                and value == feedback_request
+                            ):
+                                feedback_request = None
+                                deadline = monotonic() + 1
+
+                            continue
+
                         if voice_request is None or value != voice_request:
                             continue
 
@@ -391,10 +409,13 @@ def main():
                             controller.processing.reset()
 
                             if kind == "lumi.stt.error":
+                                feedback_request = new_request_id()
+
                                 request_feedback(
                                     stt_feedback(
                                         str(data.get("error", ""))
-                                    )
+                                    ),
+                                    feedback_request,
                                 )
 
                             state = (
@@ -404,7 +425,11 @@ def main():
                                 else "erro"
                             )
 
-                            deadline = monotonic() + ERROR_DURATION
+                            deadline = monotonic() + (
+                                TTS_TIMEOUT
+                                if feedback_request is not None
+                                else ERROR_DURATION
+                            )
 
                         elif kind == "lumi.tts.completed":
 
@@ -475,6 +500,8 @@ def main():
                             state == "aguardando"
                             and controller.page == "home"
                             and voice_request is None
+                            and feedback_request is None
+                            and not tts_active
                             and contains(MIC_BUTTON, x, y)
                         ):
 
@@ -484,7 +511,14 @@ def main():
                                 continue
 
                             if not controller.stt_enabled():
-                                request_feedback("stt_disabled")
+                                feedback_request = new_request_id()
+                                state = "erro"
+                                deadline = monotonic() + TTS_TIMEOUT
+
+                                request_feedback(
+                                    "stt_disabled",
+                                    feedback_request,
+                                )
                                 continue
 
                             voice_request = new_request_id()
@@ -517,6 +551,9 @@ def main():
 
                 if event == "shutdown":
                     break
+
+                if feedback_request is not None:
+                    continue
 
                 if voice_request is not None and event in (
                     "handled", "aguardando"

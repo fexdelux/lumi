@@ -17,7 +17,6 @@ from ovos_bus_client.message import Message
 
 from common.correlation import request_id
 from common.feedback import feedback_text
-from common.feedback import feedback_text
 
 from speech.manager import SpeechManager
 from speech.process import SpeechCancelled
@@ -116,6 +115,7 @@ class SpeechService:
     def on_feedback(self, message):
 
         code = message.data.get("code")
+        value = request_id(message)
 
         if not isinstance(code, str):
             return
@@ -126,33 +126,49 @@ class SpeechService:
             return
 
         try:
-            self.manager.speak(text)
+
+            future = self.manager.speak(text)
+
+            future.add_done_callback(
+                lambda completed: self.on_feedback_completed(
+                    completed, value
+                )
+            )
+
             logger.info("TTS feedback queued: %s", code)
 
         except SpeechError as exc:
+
             logger.warning(
                 "TTS feedback unavailable: %s", exc
             )
 
-    def on_feedback(self, message):
+            self.emit(
+                "lumi.tts.feedback.error",
+                value=value,
+            )
 
-        code = message.data.get("code")
-
-        if not isinstance(code, str):
-            return
-
-        text = feedback_text(code)
-
-        if not text:
-            return
+    def on_feedback_completed(self, future, value):
 
         try:
-            self.manager.speak(text)
-            logger.info("TTS feedback queued: %s", code)
 
-        except SpeechError as exc:
-            logger.warning(
-                "TTS feedback unavailable: %s", exc
+            result = future.result()
+
+            self.emit(
+                "lumi.tts.feedback.completed",
+                result,
+                value,
+            )
+
+            logger.info("TTS feedback completed: %s", result)
+
+        except Exception:
+
+            logger.warning("TTS feedback interrupted")
+
+            self.emit(
+                "lumi.tts.feedback.error",
+                value=value,
             )
 
     def on_test(self, message):
@@ -217,7 +233,6 @@ class SpeechService:
         signal.signal(signal.SIGINT, self.stop)
 
         self.bus.on("speak", self.on_speak)
-        self.bus.on("lumi.tts.feedback", self.on_feedback)
         self.bus.on("lumi.tts.feedback", self.on_feedback)
         self.bus.on("lumi.tts.test", self.on_test)
 
