@@ -141,7 +141,7 @@ Manual test: keep the saved wake preference enabled. With no Ethernet link and W
 
 Candidate checks: 201 tests passed on the Pi in 3.083 s. Checksums matched all 29 changed runtime, test and benchmark files between the Pi and notebook. The provisioning smoke passed on WSL and Pi, and the native checker built both grammars. The local installer pins the published WW-10 commit 1c61112, with the expected STT constraints checksum and LCD driver ref. The remote installer branch still pins the older 0.6.0 candidate 1685b83.
 
-Remote refs: LUMI feature/wake-word at 8de5c3f and main at 45a1348; no v0.7.0 tag. The LUMI candidate commit 804ede2 remains local. lumi-config publishes WW-11 at 5f6a98d on feature/ww-11-wake-provisioning; its provisioning baseline remains at a51197b and main at c71acb3. The targeted scan of candidate files and reachable history returned no matches for credential patterns, the disclosed development value, private IPv4 literals or temporary/audio/model file names.
+Remote refs: LUMI feature/wake-word at 000ee21 (artwork variants) and main at 45a1348; no v0.7.0 tag. The LUMI runtime candidate remains local, rebased at 13e1fd4. lumi-config publishes WW-11 at 5f6a98d on feature/ww-11-wake-provisioning; its provisioning baseline remains at a51197b and main at c71acb3. The targeted scan of candidate files and reachable history returned no matches for credential patterns, the disclosed development value, private IPv4 literals or temporary/audio/model file names.
 
 ## Pending validation
 

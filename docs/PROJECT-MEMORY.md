@@ -386,3 +386,9 @@ Mandatory engineering journal for all development agents. Read at task start; ap
 - Status: maintainer explicitly confirmed testing and acceptance and authorized publication. Published the lumi-config branch feature/ww-11-wake-provisioning at 5f6a98d. Its candidate pin is the published WW-10 LUMI commit 1c61112; the final v0.7.0 pin remains a release task.
 - Verification: `bash tests/smoke.sh` passed again on WSL, including three seeding tests. The prior Pi native checker and isolated configuration preservation checks passed, and the disconnected boot demonstrated recovery of the saved wake preference. Clean install on separate media remains unverified.
 - Files: lumi-config provisioning implementation and validation documentation, plus LUMI CURRENT-STATE.md, CHANGELOG.md and this journal. LUMI release refs remain unchanged.
+
+## 2026-12-06 — Artwork variants published
+
+- Status: maintainer authorized publishing three untracked artwork files. Published them on feature/wake-word at 000ee21. Windows download sidecars were excluded and are ignored under assets/.
+- Verification: inspected file types and dimensions, checked the staged diff, and verified the remote ref. Used an isolated worktree to publish artwork without pushing the unpublished runtime candidate. Rebased the two existing local commits onto the updated branch. No runtime changes or regression rerun.
+- Next action: retain the existing release acceptance gates.
