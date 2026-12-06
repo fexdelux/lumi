@@ -9,13 +9,41 @@
 5. Update memory and current state in the same changeset, including next step and unverified items. For read-only review, propose entries without writing.
 6. Maintainer reviews and runs hardware validation. Commit/push only on explicit authorization; main merges/releases require separate approval.
 
+## Remote development via SSH
+
+Preferred maintainer setup: run Codex on the notebook inside the existing WSL distribution Ubuntu-24.04 (not the experimental LUMI-Training distribution). Open the distribution from PowerShell:
+
+```powershell
+wsl -d Ubuntu-24.04
+```
+
+From its Linux shell, use the maintainer-configured alias:
+
+```bash
+ssh lumi
+```
+
+Expected remote user: lumi_admin; repository: /home/lumi_admin/lumi. Codex stays on the notebook; no agent installation or additional runtime dependency on the Pi is needed.
+
+For an authorized read-only connectivity and checkout check from WSL:
+
+```bash
+ssh -o BatchMode=yes -o ConnectTimeout=10 lumi 'whoami && hostname && uname -m && cd /home/lumi_admin/lumi && git branch --show-current && git rev-parse HEAD && git status --short'
+```
+
+The expected user is lumi_admin and architecture is aarch64. Inspect the actual results rather than assuming the checkout is current. BatchMode avoids interactive authentication prompts; if authentication or host verification fails, stop and report it.
+
+Workflow: develop and review changes in the notebook checkout; synchronize the approved revision to the Pi only when authorized, preserving local changes. Run focused or regression tests via SSH in the existing Pi virtual environments. Do not claim the notebook revision was tested on hardware unless the remote revision and any uncommitted changes are verified. Do not run two competing edits against separate checkouts. Remote deployment, service restarts, dependency installation and configuration changes require explicit approval. Record commands, revision, environment, results and blockers in the continuous memory.
+
+The alias is local to the maintainer's WSL setup and was reported configured by the maintainer. It is not shipped as a universal SSH configuration. Contributors can use their own authorized SSH connection. Do not publish addresses, key material or credentials. The core assistant remains autonomous when the notebook or SSH connection is absent.
+
 ## Tests
 
 From repository root on the reference Pi, the established regression command is:
 
     PYTHONPATH=/usr/lib/python3/dist-packages "$HOME/.venvs/ovos/bin/python" -m unittest discover -s tests
 
-Use the appropriate component virtual environment for focused tests. On another development machine, identify missing native dependencies and report skipped checks instead of changing requirements to make tests pass. Hardware checks require actual Pi outputs from the maintainer. Do not deploy or restart services just to run unit tests.
+Use the appropriate component virtual environment for focused tests. On another development machine, identify missing native dependencies and report skipped checks instead of changing requirements to make tests pass. Hardware checks require actual Pi outputs, either through authorized SSH from the notebook or supplied by the maintainer. Do not deploy or restart services just to run unit tests.
 
 ## Memory entry template
 

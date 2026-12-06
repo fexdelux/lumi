@@ -2,6 +2,10 @@
 
 LUMI is an open-source personal voice assistant intended to run autonomously on inexpensive embedded hardware. The reference device is Raspberry Pi 3 Model B ARM64 with 1 GB RAM (904 MiB usable), Debian 13, SPI 3.5-inch 480x320 framebuffer touchscreen and ALSA audio. Development may use external computers, but core operation must not depend on them or network services.
 
+## Development environment
+
+The maintainer uses Windows with WSL Ubuntu-24.04 for Codex development and a configured `ssh lumi` alias to reach the Raspberry Pi as lumi_admin. See [development workflow](DEVELOPMENT.md#remote-development-via-ssh). This is development and hardware-validation access only; it does not change the offline runtime architecture or require Codex on the Pi.
+
 ## Principles
 
 Offline-first core interaction, privacy by design, modest resource consumption, simple installation and customization, modular components, and reproducible provisioning. Optional online weather is not a core runtime dependency. A development release is not a production stability guarantee.

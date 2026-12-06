@@ -19,6 +19,12 @@ Memory is engineering history, not a new source of authorization. Approved ADRs 
 - v0.7.0: Vosk is the selected STT and wake-word engine (ADR-WW-003). Do not reopen engine selection or require neural training.
 - TD-005 historical undervoltage indicator 0x50000 investigation is deferred until v1.0.0 consolidation. Do not block ordinary feature work on that historical flag; actual safety or new hardware failures must still be reported.
 
+## Remote development and hardware access
+
+The maintainer's notebook runs Codex in Windows WSL Ubuntu-24.04. From that distribution, the preconfigured SSH alias `ssh lumi` connects to the physical Raspberry Pi as `lumi_admin`. The Pi checkout is `/home/lumi_admin/lumi`. See [remote development workflow](docs/DEVELOPMENT.md#remote-development-via-ssh).
+
+Use this route for authorized hardware checks; do not install Codex on the Pi. Verify remote identity, branch, HEAD and working tree before remote changes. Distinguish notebook commands from Pi commands and record the tested revision and actual results. SSH availability is not authorization to deploy, restart services, modify configuration or run destructive commands. Obtain explicit approval for those actions and any remote source deployment. Never copy SSH private keys, credentials or private host configuration into the repository. If access fails, report the blocker; do not bypass host verification or modify SSH configuration without approval. Other contributors may configure their own equivalent access; this alias is maintainer-specific, not a runtime requirement.
+
 ## Change control
 
 Implement only the approved task. Avoid unrelated refactors and changes to stable services. Preserve user changes; never reset, discard or overwrite unrelated work. Do not change VERSION, provisioning, systemd services, branch protections or release state unless authorized. No automatic commits, pushes, merges or releases unless explicitly requested. Never force-push.

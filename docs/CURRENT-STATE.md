@@ -10,6 +10,14 @@ Updated: 2026-12-06. Read with [project memory](PROJECT-MEMORY.md) and [agent in
 - Last pre-governance baseline: e3782fd (microWakeWord selection, now superseded by ADR-WW-003). Use git rev-parse HEAD for actual current commit.
 - WW-03.4 governance documentation prepared; WW-04 implementation next, not started in this changeset.
 
+## Development access
+
+- Codex runs on the notebook in WSL Ubuntu-24.04.
+- Maintainer reports the SSH alias `ssh lumi` configured for direct Pi access as lumi_admin.
+- Remote checkout: /home/lumi_admin/lumi.
+- Use the read-only connection and revision check in [DEVELOPMENT.md](DEVELOPMENT.md#remote-development-via-ssh) before hardware work. Connection not independently tested in this documentation update.
+- No Codex installation on the Raspberry Pi. Remote writes/deployment and service changes require explicit authorization.
+
 ## Last observed hardware state (maintainer terminal output)
 
 - Python 3.12.16, Vosk 0.3.45, 34 installed STT packages compatible; NumPy not installed in STT and not required.

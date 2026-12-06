@@ -37,3 +37,14 @@ Mandatory engineering journal for all development agents. Read at task start; ap
 - Files: AGENTS.md; docs/PROJECT-MEMORY.md, PROJECT-CONTEXT.md, CURRENT-STATE.md, DEVELOPMENT.md, WAKE-WORD.md, ROADMAP.md, LIMITATIONS.md, technical-debt.md; README.md.
 - Verification: reviewed existing documentation at baseline e3782fd; runtime tests not run for documentation-only changes. No claim of hardware changes or WW-04 implementation.
 - Next: synchronize local branch, review Codex understanding read-only, then implement WW-04 within approved scope.
+
+## 2026-12-06 — WW-03.4 — Remote development access
+
+- Status: maintainer-reported SSH setup documented; independent connection validation pending.
+- Activity: maintainer configured direct Raspberry Pi access from WSL Ubuntu-24.04 using `ssh lumi` as lumi_admin. Remote project checkout: /home/lumi_admin/lumi.
+- Decision: keep Codex on the notebook and use authorized SSH for hardware checks, avoiding agent installation on the constrained Pi. Runtime remains autonomous; SSH is not a runtime dependency.
+- Files: AGENTS.md; docs/DEVELOPMENT.md, CURRENT-STATE.md, PROJECT-CONTEXT.md, PROJECT-MEMORY.md.
+- Verification: documentation-only update based on maintainer report; no SSH connection or runtime tests executed by this agent.
+- Risks and pending checks: verify identity, branch, revision and working tree remotely before use; protect credentials and existing services; remote deployment requires explicit approval.
+- Next: synchronize documentation locally, perform read-only Codex context review and SSH preflight, then WW-04 after approval.
+- Baseline: cf31ecf.
