@@ -239,3 +239,24 @@ Mandatory engineering journal for all development agents. Read at task start; ap
 - Status: maintainer reported successful visual/manual testing and explicitly accepted WW-09.
 - Evidence: the six runtime and test files on the Pi matched the notebook by checksum. LCD logs included a complete live activation, listening, processing, speaking and idle sequence. The prior regression suite passed 195 tests.
 - Delivery: commit and push the accepted WW-09 changes before implementation of WW-10.
+
+## 2026-12-06 — WW-10 — Touchscreen configuration started
+
+- Status: maintainer authorized WW-10 on clean feature/wake-word at 7df1f50.
+- Baseline reconciliation: publishing WW-09 first encountered remote commit fa86746, which adds post-Genesis roadmap documentation. Rebased the unpublished WW-09 commit over it and verified the push without overwriting the remote change.
+- Scope: persist wake enablement and a supported alias in existing STT preferences, apply changes live from the touchscreen, and restore the preference when the listening process starts. Keep default activation off for older configurations.
+
+## 2026-12-06 — WW-10 — Touchscreen configuration deployed
+
+- Status: implemented and synchronized under the approved workflow; manual acceptance pending.
+- Decision: extend STT configuration with backward-compatible wake_enabled=false and wake_alias=lume defaults. Offer Lumi and Luna as controlled touchscreen choices and use the existing atomic writer. The local service reloads saved preferences on MessageBus notification and startup. Mode changes cancel the previous capture session before starting the new one. CLI mode overrides are runtime-only.
+- Files: config/stt.example.json, scripts/lumi-display.py, scripts/lumi-listening-service.py, scripts/lumi-voice-cli.py, scripts/lumi-wake-word-probe.py, stt/config.py, stt/service.py, stt/wake_capture.py, ui/controller.py, ui/screens/stt.py, ui/stt_controller.py, ui/wake_status.py, tests/test_stt_config.py, tests/test_stt_service.py, tests/test_wake_display.py, tests/test_wake_settings.py, docs/CURRENT-STATE.md and this journal.
+- Verification: WSL passed 7 STT config and 5 wake display tests. Standard Pi suite passed 201 tests in 3.108 s, covering touchscreen saves and serialized live alias changes. Listening and Display restarted and reached ready. Native Vosk built both grammars. A first standalone render command lacked the system Pillow path; retry with PYTHONPATH=/usr/lib/python3/dist-packages rendered at 480×320 and verified the correlated reload applied the Pi's existing disabled preference. No personal device preferences were edited by the agent.
+- Baseline: notebook 7df1f50. Pi HEAD e769002 with prior verified overlays, and 15 updated tracked paths checked byte-for-byte against the notebook baseline before transfer.
+- Next action: maintainer tests touchscreen enable/disable, alias selection, push-to-talk and saved-mode startup behavior before acceptance, commit and push. WW-11 follows.
+
+## 2026-12-06 — WW-10 — Manual acceptance
+
+- Status: maintainer reported expected touchscreen and wake behavior and explicitly accepted WW-10.
+- Evidence: the Pi journal showed live mode changes, successful wake-triggered STT and manual STT. The prior Pi suite passed 201 tests; no runtime changes were needed for acceptance.
+- Delivery: commit and push the accepted changes before starting WW-11 provisioning.

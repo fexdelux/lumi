@@ -35,3 +35,8 @@ class WakeDisplayTests(unittest.TestCase):
     def test_uncorrelated_ready_is_ignored(self):
         self.wake.update("lumi.wake.ready", None, {}, 100)
         self.assertEqual(self.wake.remaining(100), 0)
+
+    def test_indicator_uses_configured_alias_from_ready_event(self):
+        self.wake.update("lumi.wake.ready", "monitor", {"alias": "luna"}, 100)
+        self.assertEqual(self.wake.label(101), "Luna")
+        self.assertIsNone(self.wake.label(125))

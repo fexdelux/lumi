@@ -31,6 +31,26 @@ class STTConfigTests(unittest.TestCase):
             data,
         )
 
+    def test_legacy_config_defaults_to_wake_disabled(self):
+        original = self.config.load()
+        original.pop("wake_enabled")
+        original.pop("wake_alias")
+        self.path.write_text(json.dumps(original))
+
+        self.assertFalse(self.config.load()["wake_enabled"])
+        self.assertEqual(self.config.load()["wake_alias"], "lume")
+        self.assertNotIn("wake_enabled", json.loads(self.path.read_text()))
+
+    def test_wake_preferences_persist_and_reject_invalid_values(self):
+        data = dict(self.config.load(), wake_enabled=True, wake_alias="luna")
+        self.config.save(data)
+        self.assertEqual(STTConfig(self.path).load(), data)
+
+        for change in ({"wake_enabled": "true"}, {"wake_alias": "unknown"}, {"wake_alias": []}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.config.save(dict(data, **change))
+        self.assertEqual(self.config.load(), data)
+
     def test_permissions(self):
 
         self.config.save(self.config.load())

@@ -13,6 +13,8 @@ sys.path.insert(0, str(ROOT))
 from ovos_bus_client import MessageBusClient
 from ovos_bus_client.message import Message
 
+from stt.config import DEFAULT_WAKE_ALIAS, WAKE_ALIASES
+
 from common.correlation import (
     new_request_id,
     request_context,
@@ -27,7 +29,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
         "--wake", action="store_true",
-        help="Aguardar a palavra Lumi antes de iniciar o reconhecimento",
+        help="Aguardar a palavra de ativacao antes de iniciar o reconhecimento",
     )
     mode.add_argument(
         "--wake-on", action="store_true",
@@ -71,6 +73,10 @@ def main():
                 failed.set()
                 finished.set()
 
+    def wake_name(message):
+        alias = message.data.get("alias", DEFAULT_WAKE_ALIAS)
+        return WAKE_ALIASES.get(alias if isinstance(alias, str) else None, "Lumi")
+
     def on_wake_state(message):
 
         if not matches_request(message, value):
@@ -78,7 +84,7 @@ def main():
 
         state = message.data.get("state")
         if state == "listening":
-            print("DIGA LUMI!", flush=True)
+            print(f"DIGA {wake_name(message).upper()}!", flush=True)
         elif state in ("timeout", "cancelled"):
             print("Wake:", state, flush=True)
             failed.set()
@@ -89,7 +95,7 @@ def main():
             return
         enabled = message.data.get("enabled")
         if args.wake_on and enabled:
-            print("Escuta continua habilitada. Aguarde DIGA LUMI!", flush=True)
+            print("Escuta continua habilitada. Aguarde a indicacao para falar.", flush=True)
         elif args.wake_off and not enabled:
             print("Escuta continua desativada.", flush=True)
             finished.set()
@@ -101,7 +107,7 @@ def main():
 
     def on_wake_ready(message):
         if value is None:
-            print("DIGA LUMI!", flush=True)
+            print(f"DIGA {wake_name(message).upper()}!", flush=True)
 
     def on_wake_detected(message):
         nonlocal value, started
@@ -110,7 +116,7 @@ def main():
             started = time.monotonic()
 
         if matches_request(message, value):
-            print("Lumi detectada. Aguarde FALE AGORA!", flush=True)
+            print(f"{wake_name(message)} detectada. Aguarde FALE AGORA!", flush=True)
 
     def on_recognized(message):
 

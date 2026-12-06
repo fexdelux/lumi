@@ -75,7 +75,18 @@ def request_voice_test():
     )
 
 
+def request_wake_reload():
+    if not bus.connected_event.is_set():
+        return False
+    bus.emit(Message(
+        "lumi.wake.reload", {},
+        request_context(new_request_id(), "lumi-display"),
+    ))
+    return True
+
+
 controller.voice.request_test = request_voice_test
+controller.stt.apply_wake = request_wake_reload
 
 
 
@@ -268,10 +279,10 @@ def main():
                     refresh = controller.processing.snapshot()
 
                 wake_remaining = wake_status.remaining(now)
-                controller.wake_ready = wake_remaining > 0
-                show_wake = (
-                    controller.wake_ready and state == "aguardando"
-                    and controller.page == "home"
+                controller.wake_label = wake_status.label(now)
+                wake_label = (
+                    controller.wake_label
+                    if state == "aguardando" and controller.page == "home" else None
                 )
 
                 frame = (
@@ -280,7 +291,7 @@ def main():
                     controller.page,
                     refresh,
                     controller.revision,
-                    show_wake,
+                    wake_label,
                 )
 
                 if frame != last_frame:
@@ -297,7 +308,7 @@ def main():
 
                 timeout = seconds_until_next_minute()
 
-                if show_wake:
+                if wake_label:
                     timeout = min(timeout, wake_remaining)
 
                 if state == "processando":

@@ -7,6 +7,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_WAKE_ALIAS = "lume"
+WAKE_ALIASES = {"lume": "Lumi", "luna": "Luna"}
 
 
 class STTConfig:
@@ -28,9 +30,10 @@ class STTConfig:
         with path.open(encoding="utf-8") as file:
             data = json.load(file)
 
-        data.setdefault("diagnostic_log", False)
-
         self.validate(data)
+        data.setdefault("diagnostic_log", False)
+        data.setdefault("wake_enabled", False)
+        data.setdefault("wake_alias", DEFAULT_WAKE_ALIAS)
 
         return data
 
@@ -49,6 +52,13 @@ class STTConfig:
 
         if type(data.get("diagnostic_log", False)) is not bool:
             raise ValueError("Diagnostico STT invalido")
+
+        if type(data.get("wake_enabled", False)) is not bool:
+            raise ValueError("Estado de ativacao por voz invalido")
+
+        alias = data.get("wake_alias", DEFAULT_WAKE_ALIAS)
+        if not isinstance(alias, str) or alias not in WAKE_ALIASES:
+            raise ValueError("Palavra de ativacao invalida")
 
         if data.get("engine") != "vosk":
             raise ValueError("Motor STT invalido")

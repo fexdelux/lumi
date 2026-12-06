@@ -65,7 +65,7 @@ class UIController:
         self.processing = ProcessingStatus()
         self.pending_power = None
         self.revision = 0
-        self.wake_ready = False
+        self.wake_label = None
 
     @property
     def page(self):
@@ -299,9 +299,9 @@ class UIController:
                 anchor="mm"
             )
 
-            if self.wake_ready and enabled:
+            if self.wake_label and enabled:
                 canvas.text(
-                    (360, 31), "Diga Lumi",
+                    (360, 31), f"Diga {self.wake_label}",
                     font=font(13, True), fill="#61e0bd", anchor="mm"
                 )
 

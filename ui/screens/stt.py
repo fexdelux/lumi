@@ -1,5 +1,7 @@
 from PIL import Image, ImageDraw
 
+from stt.config import WAKE_ALIASES
+
 from ..theme import font
 
 from ..components import (
@@ -8,7 +10,7 @@ from ..components import (
 )
 
 from ..stt_controller import (
-    ENABLED, MINUS, PLUS, DIAGNOSTIC,
+    ENABLED, MINUS, PLUS, DIAGNOSTIC, WAKE_ENABLED, WAKE_ALIAS,
 )
 
 
@@ -67,22 +69,25 @@ def render_stt(controller):
     )
 
     row(
-        (12, 128, 468, 174),
-        "Motor principal",
-        "Vosk - PT-BR",
+        WAKE_ENABLED,
+        "Ativação por voz",
+        ("Ativada" if data["enabled"] else "Pausada")
+        if data["wake_enabled"] else "Desativada",
     )
+
+    row(WAKE_ALIAS, "Palavra de ativação", WAKE_ALIASES[data["wake_alias"]])
 
     button(canvas, MINUS, "-", size=26)
     button(canvas, PLUS, "+", size=26)
 
     text(
         "Tempo de escuta",
-        240, 195, 17, SECONDARY, "mm"
+        240, 201, 16, SECONDARY, "mm"
     )
 
     text(
         f'{data["capture_seconds"]} segundos',
-        240, 222, 23, ACCENT, "mm"
+        240, 224, 21, ACCENT, "mm"
     )
 
     row(
@@ -93,7 +98,7 @@ def render_stt(controller):
     )
 
     text(
-        controller.message or "Preferencias de escuta",
+        controller.message or "Vosk · Português (Brasil)",
         240, 305, 14, SECONDARY, "mm"
     )
 

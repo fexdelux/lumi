@@ -7,5 +7,7 @@
   "capture_seconds": 12,
   "sample_rate": 16000,
   "max_decode_seconds": 60,
-  "diagnostic_log": false
+  "diagnostic_log": false,
+  "wake_enabled": false,
+  "wake_alias": "lume"
 }

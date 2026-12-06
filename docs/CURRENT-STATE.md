@@ -100,9 +100,17 @@ The Pi regression suite passed 195 tests in 2.808 s. Listening and Display resta
 
 Use the WW-07 CLI command with `--wake-on`. Check the idle hint, say “Lumi”, and confirm the activation and normal conversation screens and return to the home screen. Check that touchscreen push-to-talk still works. Use `--wake-off` and verify that the hint disappears. Next implementation milestone: WW-10, touchscreen configuration.
 
+## WW-10 — Touchscreen wake preferences
+
+Implemented, synchronized and manually accepted on the Pi. Settings → Audio → Listening and diagnostics (STT) exposes “Ativação por voz” and “Palavra de ativação”. The touchscreen saves the enable flag and selected alias (Lumi → `lume`, Luna → `luna`) through the existing atomic STT configuration writer, and requests a correlated live reload. Settings without the new fields default to disabled and Lumi. Disabling STT pauses wake capture while preserving the saved preference. The listening service applies saved preferences after connecting to MessageBus at startup. CLI mode changes are temporary.
+
+Verification: 201 Pi regression tests passed in 3.108 s. Listening and Display restarted and were active. The Pi rendered the settings screen at 480×320, applied its current disabled preference over a correlated reload, and Vosk accepted both aliases in the configured grammar. The maintainer reported successful live detection and touchscreen interaction. The Pi journal confirmed wake detections, completed STT and mode changes.
+
+Manual test: enable wake from the STT settings, return home and verify the hint and a voice interaction. Select the alternate name, verify the new hint and try the alternate name. Disable wake, check that the hint clears, and confirm touchscreen push-to-talk. Startup persistence can be checked by leaving the preferred mode enabled and restarting only the listening service. Next implementation milestone: WW-11, provisioning.
+
 ## Subsequent work
 
-WW-10 touchscreen config; WW-11 provisioning; WW-12 controlled benchmark; WW-13 offline validation; WW-14 release. Coordinate microphone release before STT/TTS/diagnostics; do not hold audio or inference locks indefinitely. Resolve necessary request correlation issues in the relevant scoped task.
+WW-11 provisioning; WW-12 controlled benchmark; WW-13 offline validation; WW-14 release. Coordinate microphone release before STT/TTS/diagnostics; do not hold audio or inference locks indefinitely. Resolve necessary request correlation issues in the relevant scoped task.
 
 ## Pending validation
 

@@ -50,6 +50,8 @@ def main():
 
             return 1
 
+        service.load_wake_preferences()
+
         logging.info(
             "LUMI Listening Service ready"
         )

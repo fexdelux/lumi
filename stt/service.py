@@ -16,7 +16,7 @@ from speech.resources import ResourceBusy
 from speech.process import SpeechCancelled
 
 from .manager import ListeningManager
-from .config import STTConfig
+from .config import DEFAULT_WAKE_ALIAS, STTConfig
 from .providers.base import STTCancelled
 from .providers.vosk_model import VoskModelProvider
 from .wake_capture import detect_wake
@@ -42,7 +42,7 @@ class ListeningService:
         self.worker = None
         self.closed = False
         self.cancelled = Event()
-        self.wake_stop = Event()
+        self.wake_session = None
         self.wake_worker = None
         self.tts_busy = False
         self.pending_replies = {}
@@ -52,6 +52,7 @@ class ListeningService:
         self.bus.on("lumi.wake.start", self.on_wake_start)
         self.bus.on("lumi.wake.enable", self.on_wake_enable)
         self.bus.on("lumi.wake.disable", self.on_wake_disable)
+        self.bus.on("lumi.wake.reload", self.on_wake_reload)
         self.bus.on("lumi.tts.state", self.on_tts_state)
         for event in (
             "lumi.tts.completed", "lumi.tts.error", "lumi.tts.cancelled",
@@ -187,32 +188,46 @@ class ListeningService:
 
     def on_wake_enable(self, message):
         value = request_id(message)
-        if value is None:
-            return
-
-        with self.lock:
-            enabled = not self.closed and not (
-                self.wake_stop.is_set()
-                and self.wake_worker is not None
-                and self.wake_worker.is_alive()
-            )
-            if enabled and (
-                self.wake_worker is None or not self.wake_worker.is_alive()
-            ):
-                self.wake_stop.clear()
-                self.wake_worker = Thread(
-                    target=self.monitor_wake, args=(value,), name="lumi-wake", daemon=True
-                )
-                self.wake_worker.start()
-
-        self.emit("lumi.wake.mode", value, {"enabled": enabled})
+        if value is not None:
+            self._set_wake_mode(value, True)
 
     def on_wake_disable(self, message):
         value = request_id(message)
         if value is not None:
-            with self.lock:
-                self.wake_stop.set()
-            self.emit("lumi.wake.mode", value, {"enabled": False})
+            self._set_wake_mode(value, False)
+
+    def on_wake_reload(self, message):
+        value = request_id(message)
+        if value is not None:
+            self.load_wake_preferences(value)
+
+    def load_wake_preferences(self, value=None):
+        try:
+            config = self.config.load()
+        except (OSError, ValueError):
+            logger.warning("Invalid wake preferences", exc_info=True)
+            enabled = False
+        else:
+            enabled = config["enabled"] and config.get("wake_enabled", False)
+
+        self._set_wake_mode(value or new_request_id(), enabled, reload=True)
+
+    def _set_wake_mode(self, value, enabled, *, reload=False):
+        with self.lock:
+            enabled = enabled and not self.closed
+            if self.wake_session is not None and (reload or not enabled):
+                self.wake_session[1].set()
+                self.wake_session = None
+            if enabled:
+                if self.wake_session is None:
+                    self.wake_session = (value, Event())
+                if self.wake_worker is None or not self.wake_worker.is_alive():
+                    self.wake_worker = Thread(
+                        target=self.monitor_wake, name="lumi-wake", daemon=True
+                    )
+                    self.wake_worker.start()
+
+        self.emit("lumi.wake.mode", value, {"enabled": enabled})
 
     def on_tts_state(self, message):
         with self.lock:
@@ -235,20 +250,30 @@ class ListeningService:
         if self.pending_replies:
             self._expire_replies(monotonic())
         return (
-            self.closed or self.wake_stop.is_set() or self.active is not None
+            self.closed or self.active is not None
             or self.tts_busy or bool(self.pending_replies)
         )
 
-    def monitor_wake(self, mode_id):
+    def monitor_wake(self):
         provider = VoskModelProvider()
+        while True:
+            with self.lock:
+                if self.wake_session is None:
+                    self.wake_worker = None
+                    return
+                mode_id, stop = self.wake_session
+            self._monitor_wake_session(provider, mode_id, stop)
 
+    def _monitor_wake_session(self, provider, mode_id, stop):
         announced = False
 
         def ready():
             nonlocal announced
-            if not self._wake_paused():
+            if not stop.is_set() and not self._wake_paused():
                 self.bus.emit(Message(
-                    "lumi.wake.ready", {}, request_context(mode_id, "lumi-stt")
+                    "lumi.wake.ready",
+                    {"alias": config.get("wake_alias", DEFAULT_WAKE_ALIAS)},
+                    request_context(mode_id, "lumi-stt")
                 ))
                 announced = True
 
@@ -263,38 +288,38 @@ class ListeningService:
                 except Exception:
                     logger.warning("Wake pause notification failed", exc_info=True)
 
-        while not self.wake_stop.is_set():
+        while not stop.is_set():
             if self._wake_paused():
                 paused()
-                self.wake_stop.wait(0.1)
+                stop.wait(0.1)
                 continue
 
             try:
                 config = self.config.load()
                 if not config["enabled"]:
                     paused()
-                    self.wake_stop.wait(1)
+                    stop.wait(1)
                     continue
 
                 alias = detect_wake(
-                    provider, config, 20, self.wake_stop,
+                    provider, config, 20, stop,
                     ready=ready, paused=self._wake_paused,
                 )
                 if alias is None:
                     continue
             except (ResourceBusy, SpeechCancelled, STTCancelled):
                 paused()
-                self.wake_stop.wait(0.1)
+                stop.wait(0.1)
                 continue
             except Exception:
                 paused()
                 logger.exception("Continuous wake detection failed")
-                self.wake_stop.wait(5)
+                stop.wait(5)
                 continue
 
             paused()
             with self.lock:
-                if self._wake_paused_locked():
+                if stop.is_set() or self._wake_paused_locked():
                     continue
                 value = new_request_id()
                 self.active = value
@@ -306,10 +331,12 @@ class ListeningService:
                 with self.lock:
                     self.active = None
                 logger.exception("Wake notification failed")
-                self.wake_stop.wait(1)
+                stop.wait(1)
                 continue
 
             self._listen_after_wake(value, config["capture_seconds"], provider)
+
+        paused()
 
     def listen_for_wake(self, value, seconds, config):
         provider = VoskModelProvider()
@@ -318,7 +345,10 @@ class ListeningService:
         try:
             alias = detect_wake(
                 provider, config, seconds, self.cancelled,
-                ready=lambda: self.emit("lumi.wake.state", value, {"state": "listening"}),
+                ready=lambda: self.emit(
+                    "lumi.wake.state", value,
+                    {"state": "listening", "alias": config.get("wake_alias", DEFAULT_WAKE_ALIAS)},
+                ),
             )
 
             if self.cancelled.is_set():
@@ -466,7 +496,9 @@ class ListeningService:
         with self.lock:
 
             self.closed = True
-            self.wake_stop.set()
+            if self.wake_session is not None:
+                self.wake_session[1].set()
+                self.wake_session = None
             self.cancelled.set()
             self.manager.cancel()
             workers = (self.worker, self.wake_worker)

@@ -4,6 +4,7 @@ from time import monotonic
 
 from speech.resources import foreground_requested, resource_lock
 
+from .config import DEFAULT_WAKE_ALIAS
 from .engine import ROOT
 from .stream import AudioStream
 from .wake_word import WakeWordDetector
@@ -11,7 +12,7 @@ from .wake_word import WakeWordDetector
 
 def detect_wake(provider, config, seconds, cancel, *, ready=None, paused=None):
     path = ROOT / "models/stt" / config["model"]
-    detector = WakeWordDetector(provider, path)
+    detector = WakeWordDetector(provider, path, alias=config.get("wake_alias", DEFAULT_WAKE_ALIAS))
     background = paused is not None
     next_check = 0
     foreground = False

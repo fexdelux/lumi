@@ -6,7 +6,7 @@ from contextlib import closing
 from threading import Event
 
 from speech.resources import resource_lock
-from stt.config import STTConfig
+from stt.config import STTConfig, WAKE_ALIASES
 from stt.engine import ROOT
 from stt.providers.vosk_model import VoskModelProvider
 from stt.stream import AudioStream
@@ -22,7 +22,8 @@ def main():
     config = STTConfig().load()
     path = ROOT / "models/stt" / config["model"]
     provider = VoskModelProvider()
-    detector = WakeWordDetector(provider, path)
+    alias = config["wake_alias"]
+    detector = WakeWordDetector(provider, path, alias=alias)
     stream = AudioStream()
     cancelled = Event()
 
@@ -30,7 +31,7 @@ def main():
         provider.load(path)
         with resource_lock("audio", timeout=5):
             with closing(stream.frames(args.seconds, cancelled.is_set)) as frames:
-                print(f"Escutando por {args.seconds} s. Diga 'Lumi'.", flush=True)
+                print(f"Escutando por {args.seconds} s. Diga '{WAKE_ALIASES[alias]}'.", flush=True)
                 detections = 0
                 for alias in detector.detect(frames, cancelled.is_set):
                     detections += 1

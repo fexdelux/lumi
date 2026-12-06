@@ -475,5 +475,42 @@ class ListeningServiceTests(unittest.TestCase):
         self.assertTrue(resumed.wait(2))
 
 
+    def test_saved_wake_preference_starts_and_reload_switches_alias(self):
+        detect = self.enterContext(patch("stt.service.detect_wake"))
+        original_entered = Event()
+        new_entered = Event()
+
+        def scan(provider, config, seconds, stopped, *, ready, paused):
+            ready()
+            if config["wake_alias"] == "lume":
+                original_entered.set()
+            else:
+                new_entered.set()
+            stopped.wait(2)
+            return None
+
+        detect.side_effect = scan
+        self.config.update(wake_enabled=True, wake_alias="lume")
+        self.service.load_wake_preferences()
+        self.assertTrue(original_entered.wait(2))
+        worker = self.service.wake_worker
+
+        self.service.config.load.return_value = dict(self.config, wake_alias="luna")
+        self.service.on_wake_reload(self.message("lumi.wake.reload"))
+        self.assertTrue(new_entered.wait(2))
+        self.assertIs(self.service.wake_worker, worker)
+        self.assertEqual(
+            [event.data["alias"] for event in self.emitted("lumi.wake.ready")],
+            ["lume", "luna"],
+        )
+        self.assertEqual(len(self.emitted("lumi.wake.paused")), 1)
+
+        self.service.config.load.return_value = dict(self.config, enabled=False)
+        self.service.on_wake_reload(self.message("lumi.wake.reload"))
+        worker.join(2)
+        self.assertFalse(worker.is_alive())
+        self.assertFalse(self.emitted("lumi.wake.mode")[-1].data["enabled"])
+
+
 if __name__ == "__main__":
     unittest.main()
