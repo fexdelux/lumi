@@ -58,7 +58,7 @@ Wait for the listening prompt, say “Lumi” in isolation, pause, say “bom di
 
 ## WW-06 — MessageBus and STT integration
 
-Implemented, synchronized and manually accepted on the Pi. An explicit `lumi.wake.start` request arms one 20 s detection window by default. After a detection the service closes the detector and microphone stream, releases both locks, and starts the existing STT flow with the same request ID and model provider. Wake timeout, failure and cancellation end the arm without sending an utterance. The listening service remains exclusive while an arm is active. Continuous arming and arbitration are tracked in WW-07.
+Implemented, synchronized and manually accepted on the Pi. An explicit `lumi.wake.start` request arms one 20 s detection window by default. After a detection the service closes the detector and microphone stream, releases both locks, and starts the existing STT flow with the same request ID and model provider. Wake timeout, failure and cancellation end the arm without sending an utterance. The listening service remains exclusive while an arm is active. Continuous arming and arbitration are implemented separately in WW-07.
 
 The Pi regression suite passed 183 tests in 2.133 s. After restarting only `lumi-listening.service`, a live one-second MessageBus arm returned correlated `listening` and `timeout` events on real hardware. The maintainer reported a successful end-to-end manual test and accepted WW-06.
 
@@ -70,9 +70,23 @@ ssh -tt lumi 'cd /home/lumi_admin/lumi && "$HOME/.venvs/ovos/bin/python" scripts
 
 Press Enter, say “Lumi” when prompted, then wait for “FALE AGORA!” before asking a short question. Verify the correlated transcript, spoken response and completion. Repeat once with touchscreen push-to-talk outside the armed window to verify the manual path.
 
+## WW-07 — Continuous wake ownership
+
+Implemented, synchronized and manually accepted on the Pi. Enable with the correlated `lumi.wake.enable` event and disable with `lumi.wake.disable`. The process starts with continuous mode off; persistent setup remains WW-10/WW-11. The worker re-arms automatically while enabled and keeps one cached Vosk model. Manual STT, TTS and foreground lock users take priority. The worker closes the microphone and releases both resource locks before handoff. It pauses between the correlated utterance and the end of TTS or intent failure; the pending reply guard expires after 300 s if there is no terminal event.
+
+Pi verification: 187 regression tests passed. Core, Listening, Speech and Display were restarted to load the lock changes. With a real microphone stream open, foreground audio and inference locks each acquired in about 0.102 s, the detector stayed paused while each lock was held, and capture resumed on release. The test then disabled continuous mode. The maintainer reported successful manual operation. Pi logs show two wake-triggered requests completing STT and TTS, another wake reaching STT without a successful transcript, a further STT/TTS completion, and continuous mode disabled after testing.
+
+Manual test from the notebook:
+
+```bash
+ssh -tt lumi 'cd /home/lumi_admin/lumi && "$HOME/.venvs/ovos/bin/python" scripts/lumi-voice-cli.py --wake-on'
+```
+
+Wait for `DIGA LUMI!`, say “Lumi”, wait for `FALE AGORA!`, and ask a short question. After the response, test touchscreen push-to-talk while continuous mode remains enabled, then repeat the wake test to confirm re-arming. Use `--wake-off` with the same CLI to stop continuous capture at the end. Next implementation milestone: WW-08, the activation beep.
+
 ## Subsequent work
 
-WW-07 ownership and concurrency; WW-08 beep; WW-09 LCD; WW-10 touchscreen config; WW-11 provisioning; WW-12 controlled benchmark; WW-13 offline validation; WW-14 release. Coordinate microphone release before STT/TTS/diagnostics; do not hold audio or inference locks indefinitely. Resolve necessary request correlation issues in the relevant scoped task.
+WW-08 beep; WW-09 LCD; WW-10 touchscreen config; WW-11 provisioning; WW-12 controlled benchmark; WW-13 offline validation; WW-14 release. Coordinate microphone release before STT/TTS/diagnostics; do not hold audio or inference locks indefinitely. Resolve necessary request correlation issues in the relevant scoped task.
 
 ## Pending validation
 

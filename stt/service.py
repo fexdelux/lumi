@@ -1,26 +1,24 @@
 import logging
 
-from contextlib import closing
-from itertools import chain
 from threading import Event, Lock, Thread
+from time import monotonic
 
 from ovos_bus_client.message import Message
 
 from common.correlation import (
+    new_request_id,
     request_id,
     request_context,
 )
 
-from speech.resources import resource_lock
+from speech.resources import ResourceBusy
 from speech.process import SpeechCancelled
 
 from .manager import ListeningManager
 from .config import STTConfig
-from .engine import ROOT
 from .providers.base import STTCancelled
 from .providers.vosk_model import VoskModelProvider
-from .stream import AudioStream
-from .wake_word import WakeWordDetector
+from .wake_capture import detect_wake
 
 
 logger = logging.getLogger("lumi.stt")
@@ -43,10 +41,22 @@ class ListeningService:
         self.worker = None
         self.closed = False
         self.cancelled = Event()
+        self.wake_stop = Event()
+        self.wake_worker = None
+        self.tts_busy = False
+        self.pending_replies = {}
 
     def register(self):
 
         self.bus.on("lumi.wake.start", self.on_wake_start)
+        self.bus.on("lumi.wake.enable", self.on_wake_enable)
+        self.bus.on("lumi.wake.disable", self.on_wake_disable)
+        self.bus.on("lumi.tts.state", self.on_tts_state)
+        for event in (
+            "lumi.tts.completed", "lumi.tts.error", "lumi.tts.cancelled",
+            "complete_intent_failure",
+        ):
+            self.bus.on(event, self.on_reply_finished)
 
         self.bus.on(
             "lumi.stt.start", self.on_start
@@ -174,25 +184,121 @@ class ListeningService:
                 {"error": "Escuta indisponivel"},
             )
 
+    def on_wake_enable(self, message):
+        value = request_id(message)
+        if value is None:
+            return
+
+        with self.lock:
+            enabled = not self.closed and not (
+                self.wake_stop.is_set()
+                and self.wake_worker is not None
+                and self.wake_worker.is_alive()
+            )
+            if enabled and (
+                self.wake_worker is None or not self.wake_worker.is_alive()
+            ):
+                self.wake_stop.clear()
+                self.wake_worker = Thread(
+                    target=self.monitor_wake, args=(value,), name="lumi-wake", daemon=True
+                )
+                self.wake_worker.start()
+
+        self.emit("lumi.wake.mode", value, {"enabled": enabled})
+
+    def on_wake_disable(self, message):
+        value = request_id(message)
+        if value is not None:
+            with self.lock:
+                self.wake_stop.set()
+            self.emit("lumi.wake.mode", value, {"enabled": False})
+
+    def on_tts_state(self, message):
+        with self.lock:
+            self.tts_busy = message.data.get("state") in ("processing", "speaking")
+
+    def on_reply_finished(self, message):
+        with self.lock:
+            self.pending_replies.pop(request_id(message), None)
+
+    def _wake_paused(self):
+        with self.lock:
+            return self._wake_paused_locked()
+
+    def _expire_replies(self, now):
+        for value, deadline in list(self.pending_replies.items()):
+            if deadline <= now:
+                del self.pending_replies[value]
+
+    def _wake_paused_locked(self):
+        if self.pending_replies:
+            self._expire_replies(monotonic())
+        return (
+            self.closed or self.wake_stop.is_set() or self.active is not None
+            or self.tts_busy or bool(self.pending_replies)
+        )
+
+    def monitor_wake(self, mode_id):
+        provider = VoskModelProvider()
+
+        def ready():
+            if not self._wake_paused():
+                self.bus.emit(Message(
+                    "lumi.wake.ready", {}, request_context(mode_id, "lumi-stt")
+                ))
+
+        while not self.wake_stop.is_set():
+            if self._wake_paused():
+                self.wake_stop.wait(0.1)
+                continue
+
+            try:
+                config = self.config.load()
+                if not config["enabled"]:
+                    self.wake_stop.wait(1)
+                    continue
+
+                alias = detect_wake(
+                    provider, config, 20, self.wake_stop,
+                    ready=ready, paused=self._wake_paused,
+                )
+                if alias is None:
+                    continue
+            except (ResourceBusy, SpeechCancelled, STTCancelled):
+                self.wake_stop.wait(0.1)
+                continue
+            except Exception:
+                logger.exception("Continuous wake detection failed")
+                self.wake_stop.wait(5)
+                continue
+
+            with self.lock:
+                if self._wake_paused_locked():
+                    continue
+                value = new_request_id()
+                self.active = value
+                self.cancelled.clear()
+
+            try:
+                self.emit("lumi.wake.detected", value, {"alias": alias, "continuous": True})
+            except Exception:
+                with self.lock:
+                    self.active = None
+                logger.exception("Wake notification failed")
+                self.wake_stop.wait(1)
+                continue
+
+            self.listen(value, config["capture_seconds"], model_provider=provider)
+
     def listen_for_wake(self, value, seconds, config):
         provider = VoskModelProvider()
         handoff = False
 
         try:
-            path = ROOT / "models/stt" / config["model"]
-            detector = WakeWordDetector(provider, path)
-            with resource_lock("inference", cancel=self.cancelled, timeout=5):
-                provider.load(path)
-                with resource_lock("audio", cancel=self.cancelled, timeout=5):
-                    stream = AudioStream().frames(seconds, self.cancelled.is_set)
-                    with closing(stream) as frames:
-                        initial = next(frames, None)
-                        pcm = chain((initial,), frames) if initial is not None else ()
-                        matches = detector.detect(pcm, self.cancelled.is_set)
-                        with closing(matches):
-                            if initial is not None:
-                                self.emit("lumi.wake.state", value, {"state": "listening"})
-                            alias = next(matches, None)
+            alias = detect_wake(
+                provider, config, seconds, self.cancelled,
+                ready=lambda: self.emit("lumi.wake.state", value, {"state": "listening"}),
+            )
 
             if self.cancelled.is_set():
                 raise STTCancelled("Escuta cancelada")
@@ -273,6 +379,11 @@ class ListeningService:
                 },
             )
 
+            with self.lock:
+                now = monotonic()
+                self._expire_replies(now)
+                self.pending_replies[value] = now + 300
+
             self.emit(
                 "recognizer_loop:utterance",
                 value,
@@ -287,6 +398,9 @@ class ListeningService:
             self.state(value, "cancelled")
 
         except Exception as exc:
+
+            with self.lock:
+                self.pending_replies.pop(value, None)
 
             logger.exception("Listening failed")
 
@@ -319,14 +433,13 @@ class ListeningService:
         with self.lock:
 
             self.closed = True
+            self.wake_stop.set()
             self.cancelled.set()
             self.manager.cancel()
-            worker = self.worker
+            workers = (self.worker, self.wake_worker)
 
-        if worker is not None:
+        for worker in workers:
+            if worker is not None:
+                worker.join(timeout=10)
 
-            worker.join(timeout=10)
-
-            return not worker.is_alive()
-
-        return True
+        return all(worker is None or not worker.is_alive() for worker in workers)

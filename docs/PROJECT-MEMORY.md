@@ -173,3 +173,23 @@ Mandatory engineering journal for all development agents. Read at task start; ap
 - Status: the maintainer reported successful manual operation on the Pi and explicitly accepted WW-06. No per-step measurements were supplied.
 - Verification: the Pi copies of the four WW-06 runtime and test files matched the notebook by checksum. The previous Pi suite passed 183 tests and the live MessageBus smoke test verified the correlated timeout path. No code changes after acceptance.
 - Delivery: commit and push the accepted changes to feature/wake-word under the approved workflow. Next milestone: WW-07 ownership and concurrency.
+
+## 2026-12-06 — WW-07 — Ownership implementation started
+
+- Status: maintainer authorized WW-07 on clean feature/wake-word at 2aabdad.
+- Scope: re-arm the detector while an explicit runtime mode is enabled, yield to foreground audio and inference users, and preserve the shared-model handoff. Persistent enablement, beep, LCD and provisioning remain in their scoped milestones.
+
+## 2026-12-06 — WW-07 — Continuous wake and preemption deployed
+
+- Status: implemented and deployed under the approved workflow; manual acceptance pending.
+- Decision: continuous wake is an opt-in MessageBus runtime mode. The same cached Vosk model is reused across bounded capture windows and wake-triggered STT. Foreground intent markers let wake release the existing exclusive audio/inference locks before manual STT, inference, playback or diagnostics proceed. Global TTS state and correlated terminal reply events suppress re-arming during a response; missing terminal events expire after 300 s.
+- Files: speech/resources.py, stt/service.py, stt/wake_capture.py, scripts/lumi-voice-cli.py, tests/test_speech.py, tests/test_stt_service.py, docs/CURRENT-STATE.md and this journal.
+- Verification: WSL lock tests (3) and wake detector tests (9) passed. The first Pi suite exposed a test that asserted the old callback identity; changed it to verify cancellation behavior. The Pi regression command passed all 187 tests in 2.671 s. Core, Listening, Speech and Display were restarted and verified active. A live MessageBus/ALSA smoke test measured approximately 0.102 s to acquire each foreground resource from active wake capture; capture remained paused while held and re-armed after release. Continuous mode was disabled at the end of the smoke test.
+- Baseline: notebook 2aabdad. Pi HEAD e769002 with prior accepted feature files and WW-07 working-tree updates. All tracked files updated on the Pi matched their notebook baseline before transfer.
+- Next action: maintainer tests wake, response, push-to-talk preemption and re-arming before acceptance, commit and push. WW-08 covers the activation beep.
+
+## 2026-12-06 — WW-07 — Manual acceptance
+
+- Status: maintainer reported successful manual operation and explicitly accepted WW-07.
+- Verification: Pi checksums matched all six WW-07 code and test files. Journal review recorded completed wake-triggered STT/TTS interactions after detections at 10:21:35 and 10:22:15, an intervening wake with an STT error, another STT/TTS completion at 10:23, and continuous mode disabled at 10:24. The journal alone does not establish whether the intervening activation was intentional.
+- Delivery: commit and push accepted changes to feature/wake-word under the approved workflow. Next milestone: WW-08 activation beep.

@@ -24,9 +24,18 @@ from common.correlation import (
 def main():
 
     parser = argparse.ArgumentParser()
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
         "--wake", action="store_true",
         help="Aguardar a palavra Lumi antes de iniciar o reconhecimento",
+    )
+    mode.add_argument(
+        "--wake-on", action="store_true",
+        help="Ativar escuta continua e acompanhar a proxima interacao",
+    )
+    mode.add_argument(
+        "--wake-off", action="store_true",
+        help="Desativar escuta continua",
     )
     args = parser.parse_args()
 
@@ -35,7 +44,13 @@ def main():
     finished = Event()
     failed = Event()
 
-    value = new_request_id()
+    command_id = new_request_id()
+    value = None if args.wake_on else command_id
+    mode_reply = Event()
+
+    def send(event, correlation=command_id):
+        bus.emit(Message(event, {}, request_context(correlation, "lumi-voice-cli")))
+
 
     started = time.monotonic()
 
@@ -69,7 +84,30 @@ def main():
             failed.set()
             finished.set()
 
+    def on_wake_mode(message):
+        if not matches_request(message, command_id):
+            return
+        enabled = message.data.get("enabled")
+        if args.wake_on and enabled:
+            print("Escuta continua habilitada. Aguarde DIGA LUMI!", flush=True)
+        elif args.wake_off and not enabled:
+            print("Escuta continua desativada.", flush=True)
+            finished.set()
+        else:
+            print("Nao foi possivel alterar a escuta continua.", flush=True)
+            failed.set()
+            finished.set()
+        mode_reply.set()
+
+    def on_wake_ready(message):
+        if value is None:
+            print("DIGA LUMI!", flush=True)
+
     def on_wake_detected(message):
+        nonlocal value, started
+        if args.wake_on and value is None and message.data.get("continuous") is True:
+            value = request_id(message)
+            started = time.monotonic()
 
         if matches_request(message, value):
             print("Lumi detectada. Aguarde FALE AGORA!", flush=True)
@@ -171,10 +209,15 @@ def main():
     bus.on("lumi.stt.completed", on_recognized)
     bus.on("lumi.stt.error", on_error)
     bus.on("speak", on_speak)
-    if args.wake:
+    if args.wake or args.wake_on:
         bus.on("lumi.wake.state", on_wake_state)
         bus.on("lumi.wake.detected", on_wake_detected)
         bus.on("lumi.wake.error", on_error)
+
+    if args.wake_on:
+        bus.on("lumi.wake.ready", on_wake_ready)
+    if args.wake_on or args.wake_off:
+        bus.on("lumi.wake.mode", on_wake_mode)
 
     bus.on(
         "complete_intent_failure",
@@ -191,21 +234,16 @@ def main():
 
             return 1
 
-        print("Request ID:", value)
-
-        input("Pressione ENTER para iniciar...")
-
-        started = time.monotonic()
-
-        bus.emit(
-            Message(
-                "lumi.wake.start" if args.wake else "lumi.stt.start",
-                {},
-                request_context(
-                    value, "lumi-voice-cli"
-                ),
-            )
-        )
+        if args.wake_on or args.wake_off:
+            send("lumi.wake.enable" if args.wake_on else "lumi.wake.disable")
+            if not mode_reply.wait(10):
+                print("Timeout aguardando estado da escuta continua")
+                return 2
+        else:
+            print("Request ID:", value)
+            input("Pressione ENTER para iniciar...")
+            started = time.monotonic()
+            send("lumi.wake.start" if args.wake else "lumi.stt.start")
 
         if not finished.wait(480):
 
@@ -217,15 +255,10 @@ def main():
 
     except KeyboardInterrupt:
 
-        bus.emit(
-            Message(
-                "lumi.stt.stop",
-                {},
-                request_context(
-                    value, "lumi-voice-cli"
-                ),
-            )
-        )
+        if args.wake_on:
+            send("lumi.wake.disable")
+        if value is not None:
+            send("lumi.stt.stop", value)
 
         return 130
 

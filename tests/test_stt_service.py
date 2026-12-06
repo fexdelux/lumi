@@ -243,8 +243,8 @@ class ListeningServiceTests(unittest.TestCase):
 
     def wake_fakes(self):
         provider = self.enterContext(patch("stt.service.VoskModelProvider"))
-        detector = self.enterContext(patch("stt.service.WakeWordDetector"))
-        stream = self.enterContext(patch("stt.service.AudioStream"))
+        detector = self.enterContext(patch("stt.wake_capture.WakeWordDetector"))
+        stream = self.enterContext(patch("stt.wake_capture.AudioStream"))
         locks = []
 
         @contextmanager
@@ -255,7 +255,7 @@ class ListeningServiceTests(unittest.TestCase):
             finally:
                 self.assertEqual(locks.pop(), name)
 
-        self.enterContext(patch("stt.service.resource_lock", resource_lock))
+        self.enterContext(patch("stt.wake_capture.resource_lock", resource_lock))
         stream.return_value.frames.return_value = (frame for frame in [bytes(640)])
         return provider.return_value, detector.return_value, stream.return_value, locks
 
@@ -283,7 +283,12 @@ class ListeningServiceTests(unittest.TestCase):
         self.service.on_wake_start(self.message("lumi.wake.start", data={"seconds": 6}))
         self.wait_worker()
 
-        stream.frames.assert_called_once_with(6, self.service.cancelled.is_set)
+        stream.frames.assert_called_once()
+        seconds, cancelled = stream.frames.call_args.args
+        self.assertEqual(seconds, 6)
+        self.assertFalse(cancelled())
+        self.service.cancelled.set()
+        self.assertTrue(cancelled())
         events = [call.args[0] for call in self.bus.emit.call_args_list]
         self.assertEqual(
             [event.msg_type for event in events],
@@ -347,6 +352,89 @@ class ListeningServiceTests(unittest.TestCase):
         self.assertEqual(self.emitted("lumi.wake.error")[0].data["error"], "capture failed")
         self.manager.listen.assert_not_called()
         self.assertFalse(locks)
+
+
+    def test_continuous_wake_rearms_after_correlated_reply(self):
+        detect = self.enterContext(patch("stt.service.detect_wake"))
+        first = Event()
+        again = Event()
+
+        def scan(provider, config, seconds, stopped, *, ready, paused):
+            self.assertFalse(paused())
+            if not first.is_set():
+                first.set()
+                return "lume"
+            again.set()
+            stopped.wait(2)
+            return None
+
+        detect.side_effect = scan
+        self.service.on_wake_enable(self.message("lumi.wake.enable"))
+        self.assertTrue(first.wait(2))
+        worker = self.service.wake_worker
+        self.service.on_wake_enable(self.message("lumi.wake.enable"))
+        self.assertIs(self.service.wake_worker, worker)
+        detected = []
+        for _ in range(100):
+            detected = self.emitted("lumi.wake.detected")
+            if detected and self.emitted("recognizer_loop:utterance"):
+                break
+            Event().wait(0.01)
+        self.assertTrue(detected)
+        value = request_id(detected[0])
+        self.assertNotEqual(value, self.value)
+        self.assertTrue(detected[0].data["continuous"])
+        self.service.on_reply_finished(self.message("lumi.tts.completed"))
+        self.assertFalse(again.wait(0.15))
+        self.service.on_reply_finished(self.message("lumi.tts.completed", value=value))
+        self.assertTrue(again.wait(2))
+        self.service.on_wake_disable(self.message("lumi.wake.disable"))
+        worker.join(2)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(self.manager.listen.call_count, 1)
+        self.assertIs(detect.call_args.args[0], self.manager.listen.call_args.kwargs["model_provider"])
+
+    def test_push_to_talk_preempts_continuous_capture(self):
+        detect = self.enterContext(patch("stt.service.detect_wake"))
+        entered = Event()
+        released = Event()
+
+        def scan(provider, config, seconds, stopped, *, ready, paused):
+            entered.set()
+            while not paused() and not stopped.wait(0.01):
+                pass
+            released.set()
+            return None
+
+        def listen(**kwargs):
+            self.assertTrue(released.wait(2))
+            return self.manager.listen.return_value
+
+        detect.side_effect = scan
+        self.manager.listen.side_effect = listen
+        self.service.on_wake_enable(self.message("lumi.wake.enable"))
+        self.assertTrue(entered.wait(2))
+        self.service.on_start(self.message())
+        self.wait_worker()
+        self.assertFalse(self.emitted("lumi.stt.error"))
+        self.assertTrue(released.is_set())
+        self.assertEqual(self.manager.listen.call_args.kwargs["request_id"], self.value)
+
+    def test_tts_blocks_continuous_capture_until_idle(self):
+        detect = self.enterContext(patch("stt.service.detect_wake"))
+        resumed = Event()
+
+        def scan(provider, config, seconds, stopped, *, ready, paused):
+            resumed.set()
+            stopped.wait(2)
+            return None
+
+        detect.side_effect = scan
+        self.service.on_tts_state(self.message("lumi.tts.state", data={"state": "processing"}))
+        self.service.on_wake_enable(self.message("lumi.wake.enable"))
+        self.assertFalse(resumed.wait(0.15))
+        self.service.on_tts_state(self.message("lumi.tts.state", data={"state": "idle"}))
+        self.assertTrue(resumed.wait(2))
 
 
 if __name__ == "__main__":

@@ -3,13 +3,13 @@ import unittest
 import wave
 
 from pathlib import Path
-from threading import Event
+from threading import Event, Thread
 from unittest.mock import patch
 
 from speech.config import SpeechConfig
 from speech.cache import SpeechCache
 from speech.cache_admin import CacheAdmin
-from speech.resources import resource_lock
+from speech.resources import ResourceBusy, foreground_requested, resource_lock
 from speech.process import SpeechCancelled
 from speech.providers.base import SpeechError
 
@@ -126,6 +126,33 @@ class SpeechTests(unittest.TestCase):
 
                 with resource_lock("inference"):
                     pass
+
+    def test_foreground_waiter_is_visible_to_background(self):
+        with tempfile.TemporaryDirectory() as directory, patch(
+            "speech.resources.RUNTIME", Path(directory)
+        ):
+            entered = Event()
+
+            def foreground():
+                with resource_lock("audio", timeout=2):
+                    entered.set()
+
+            with resource_lock("audio", background=True):
+                worker = Thread(target=foreground)
+                worker.start()
+                for _ in range(100):
+                    if foreground_requested("audio"):
+                        break
+                    entered.wait(0.01)
+                self.assertTrue(foreground_requested("audio"))
+                self.assertFalse(entered.is_set())
+                with self.assertRaises(ResourceBusy):
+                    with resource_lock("audio", background=True):
+                        pass
+
+            worker.join(2)
+            self.assertTrue(entered.is_set())
+            self.assertFalse(foreground_requested("audio"))
 
     def test_resource_cancel(self):
 
