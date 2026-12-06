@@ -1,0 +1,110 @@
+"""Locally authenticated profiles and revocable, channel-bound sessions."""
+from dataclasses import dataclass
+from hashlib import scrypt, sha256
+from hmac import compare_digest
+import os
+from secrets import token_bytes, token_hex
+from time import time
+from uuid import uuid4
+
+
+SESSION_SECONDS = 300
+CHANNELS = {"lcd", "terminal"}
+
+
+@dataclass(frozen=True)
+class Session:
+    token: str
+    channel: str
+
+
+def _derive(password, salt):
+    return scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1, dklen=32)
+
+
+def _session_key(session):
+    return sha256(session.token.encode()).hexdigest()
+
+
+def _valid_password(password):
+    return isinstance(password, str) and 8 <= len(password) <= 128
+
+
+class Profiles:
+    def __init__(self, storage, clock=time):
+        self.storage = storage
+        self.clock = clock
+
+    @staticmethod
+    def _require_administrator():
+        # A root caller can perform OS-authorized management. Private memory
+        # queries deliberately use a different authorization entry point.
+        if os.getuid() != 0 or os.geteuid() != 0:
+            raise PermissionError("profile management requires local OS administrator")
+
+    def create(self, name, password):
+        self._require_administrator()
+        name = name.strip()
+        if not 1 <= len(name) <= 48 or not name.isprintable():
+            raise ValueError("invalid profile name")
+        if not _valid_password(password):
+            raise ValueError("password must contain 8 to 128 characters")
+        profile = str(uuid4())
+        salt = token_bytes(16)
+        credential = salt + _derive(password, salt)
+        with self.storage.transaction(write=True) as db:
+            db.execute(
+                "INSERT INTO profiles(id, name, credential, created_at) VALUES (?, ?, ?, ?)",
+                (profile, name, credential, int(self.clock())),
+            )
+        return profile
+
+    def authenticate(self, profile, password, channel):
+        if channel not in CHANNELS or not _valid_password(password):
+            return None
+        with self.storage.transaction() as db:
+            row = db.execute(
+                "SELECT credential, generation FROM profiles WHERE id=?", (profile,)
+            ).fetchone()
+        credential = row["credential"] if row else bytes(48)
+        matches = compare_digest(_derive(password, credential[:16]), credential[16:])
+        if row is None or not matches:
+            return None
+        session = Session(token_hex(32), channel)
+        with self.storage.transaction(write=True) as db:
+            active = db.execute(
+                "SELECT 1 FROM profiles WHERE id=? AND generation=?",
+                (profile, row["generation"]),
+            ).fetchone()
+            if not active:
+                return None
+            db.execute("DELETE FROM sessions WHERE channel=?", (channel,))
+            db.execute(
+                """INSERT INTO sessions(id, profile_id, channel, generation, expires_at)
+                   VALUES (?, ?, ?, ?, ?)""",
+                (_session_key(session), profile, channel, row["generation"],
+                 int(self.clock()) + SESSION_SECONDS),
+            )
+        return session
+
+    def principal(self, db, session, *, channel):
+        if not isinstance(session, Session) or session.channel != channel:
+            return None
+        row = db.execute(
+            """SELECT p.id FROM sessions s JOIN profiles p ON p.id=s.profile_id
+               WHERE s.id=? AND s.channel=? AND s.generation=p.generation AND s.expires_at>?""",
+            (_session_key(session), channel, int(self.clock())),
+        ).fetchone()
+        return row["id"] if row else None
+
+    def sign_out(self, session):
+        if isinstance(session, Session):
+            with self.storage.transaction(write=True) as db:
+                db.execute("DELETE FROM sessions WHERE id=? AND channel=?",
+                           (_session_key(session), session.channel))
+
+    def revoke(self, profile):
+        self._require_administrator()
+        with self.storage.transaction(write=True) as db:
+            db.execute("UPDATE profiles SET generation=generation+1 WHERE id=?", (profile,))
+            db.execute("DELETE FROM sessions WHERE profile_id=?", (profile,))

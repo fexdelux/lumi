@@ -429,3 +429,11 @@ Mandatory engineering journal for all development agents. Read at task start; ap
 - Status: blocked pending a comparable single-model physical run. Candidate Vosk speaker model was authorized conditionally and never loaded by this benchmark.
 - Verification: `benchmarks/memory-context-speaker.py` with the existing Vosk environment, e769002 with v0.7.0 overlays and live services. The baseline subprocess duplicated the acoustic model. File swap rose from 2,564 to 34,996 KiB and available RAM dropped to 35 MiB. Only the benchmark process was terminated; 161 MiB available afterward. Removed temporary model and script. No accuracy, incremental PSS or latency recorded.
 - Decision: ADR-SPK-001 defers engine selection. Continue independent profile and memory work. Next speaker action: compare baseline and candidate with a single resident acoustic model in a controlled run.
+
+## 2026-12-06 — USR-02/04/05/08, MEM-03–06 — Storage and profile foundations
+
+- Status: isolated implementation and automated regression validated. The administrator guard is present; local CLI and LCD transport are pending. No deployment or manual acceptance.
+- Decisions: versioned SQLite schema under mode-0700/0600 paths, foreign keys, transactional migrations, hashed expiring channel sessions and stable IDs. History is opt-in, binds conversation to the authenticated session, scopes reads and writes, deduplicates by request and role, and removes retained data when consent is withdrawn. Guest cannot create durable records.
+- Files: lumi_memory/storage.py, profiles.py, history.py and tests/test_memory_storage.py.
+- Verification: notebook `python3 -m unittest discover -s tests -p test_memory_storage.py` passed 7 tests. Pi ran the 205 existing tests plus the 7 isolated candidate tests against the existing v0.7.0 overlays using the documented ovos environment: 212 passed in 5.808 s. No active runtime files changed.
+- Next: scoped durable facts, household grants, bounded context and trusted profile interfaces.
