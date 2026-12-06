@@ -32,3 +32,7 @@ Implement only the approved task. Avoid unrelated refactors and changes to stabl
 ## Verification and handoff
 
 Add focused tests and preserve existing regression tests. Run applicable checks and report exact results; distinguish mocked tests, local checks and physical Pi measurements. Do not fabricate benchmarks or label untested work as validated. Report implementation, changed files, assumptions, test results, risks, hardware checks still required and next action. Maintainer approval is required for final acceptance.
+
+## v0.8.0 planning
+
+Read [Memory, Context & User Identity](docs/MEMORY-CONTEXT.md) before any v0.8.0 task. Candidate storage and speaker engines need approved ADRs and measured feasibility. Speaker identification is not authentication; preserve private memory isolation and manual profile fallback. Do not implement Agent Harness, tools or MCP before v0.9.0.

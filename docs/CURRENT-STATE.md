@@ -145,3 +145,7 @@ See [benchmarks](BENCHMARKS.md), [limitations](LIMITATIONS.md), and [changelog](
 ## Pending validation
 
 The maintainer's offline RAM reading was 701 MB. The post-reconnection snapshot showed 711 MiB used and 9328 KiB used in the disk swap file, outside the controlled WW-12 measurement windows. These figures are separate from the 76.01 MiB incremental PSS result. Live wake accuracy, live latency and daily false activations remain unmeasured. The controlled RAM and CPU results are in BENCHMARKS.md. Clean installation and extended stability remain pending. Historical TD-005 investigation stays deferred until v1.0.0.
+
+## Next milestone — v0.8.0
+
+Maintainer approved expanded planning for [Memory, Context & User Identity](MEMORY-CONTEXT.md): 24 MEM, 13 USR and 18 SPK tasks. All planned; implementation not started. SQLite and Vosk speaker model are candidates, not accepted ADRs. Start with architecture and feasibility review; preserve v0.7.0 runtime and deferred debts. Harness and tools remain v0.9.0.

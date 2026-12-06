@@ -405,3 +405,12 @@ Mandatory engineering journal for all development agents. Read at task start; ap
 - Delivery: fast-forwarded application main and published the annotated tag atomically. Both resolve to LUMI commit 91774485b47742b592bcaa33853872dc69e7ade1. The published lumi-config branch pins that SHA at commit 7207690bcf8aee38fdecbf8505243845bf0efd8c.
 - Evidence: 205 Pi tests in 3.295 s, successful physically disconnected boot and voice response, and passing lumi-config smoke and pinned checksum verification. Known benchmark limitations, separate-media clean installation and the TD-005 deferral remain documented.
 - Next roadmap milestone: v0.8.0 Memory & Context.
+
+## 2026-12-06 — v0.8.0 — expanded planning
+
+- Status: maintainer approved documenting user profiles, personal/shared memory and speaker identification alongside original memory scope.
+- Scope: 55 planned tasks and acceptance criteria in MEMORY-CONTEXT.md. Harness, tools and MCP remain v0.9.0; identity/context contracts in v0.8.0.
+- Decisions: local autonomy mandatory; voice match is not authentication; SQLite and Vosk speaker model remain candidates requiring ADR/benchmark approval. Manual profile fallback mandatory.
+- Files: MEMORY-CONTEXT.md, ROADMAP.md, ARCHITECTURE.md, AGENTS.md, CURRENT-STATE.md and this journal.
+- Verification: documentation only; no runtime tests, hardware changes or release. Next: read-only MEM-01/USR-01/SPK-01 review, baseline and ADR proposal.
+- Baseline: e14f284bd08211ffeb8556f4b4213644a0634227.

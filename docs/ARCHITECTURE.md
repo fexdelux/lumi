@@ -54,7 +54,7 @@ The LUMI Agent Harness will introduce:
 - Native tool registry.
 - Tool calling and structured outputs.
 - Hardware and operating system tools.
-- Context management.
+- Consumption of identity, session and context interfaces established in v0.8.0.
 - Permission validation.
 - MCP integration.
 
@@ -82,3 +82,7 @@ and spoken feedback without LLM inference.
 
 All conversational processing runs locally.
 Complete event isolation remains a technical debt.
+
+## Planned v0.8.0 architecture
+
+See [Memory, Context & User Identity](MEMORY-CONTEXT.md) for candidate architecture, security boundaries and task gates. The Agent Harness remains v0.9.0.

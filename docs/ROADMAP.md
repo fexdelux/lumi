@@ -7,7 +7,7 @@
 | 0.5.0 | Text-to-Speech |
 | 0.6.0 | Speech-to-Text |
 | 0.7.0 | Wake Word |
-| 0.8.0 | Memory and Context |
+| 0.8.0 | Memory, Context & User Identity |
 | 0.9.0 | LUMI Agent Harness and MCP |
 | 1.0.0 | LUMI Genesis |
 | 1.1.0 | Telegram Integration |
@@ -27,12 +27,14 @@
 - Activation word: Lumi (initial Vosk alias: lume).
 - Listening lifecycle management.
 
-## 0.8.0 - Memory and Context
+## 0.8.0 - Memory, Context & User Identity
 
-- Local persistent memory.
-- Conversation history.
-- Session management.
-- Context selection.
+- Local persistent memory, conversation history, session management and bounded context selection.
+- User profiles, guest mode, individual memory and explicitly shared household memory.
+- Optional local speaker recognition, gated by Raspberry Pi benchmarks and consent; manual profile selection fallback.
+- Identity, session and context interfaces for future Agent Harness.
+- [Detailed specification and 55 planned tasks](MEMORY-CONTEXT.md).
+- Agent Harness, Tool Registry, native tools, Tool Calling and MCP remain in v0.9.0.
 
 ## 0.9.0 - Agent Harness and MCP
 
@@ -75,7 +77,7 @@
 | v0.5.0 | Text-to-Speech | Released |
 | v0.6.0 | Speech-to-Text | Released (development milestone) |
 | v0.7.0 | Wake Word: Lumi | Released (development milestone) |
-| v0.8.0 | Memory & Context | Planned |
+| v0.8.0 | Memory, Context & User Identity | Planned |
 | v0.9.0 | Agent Harness & MCP | Planned |
 | v1.0.0 | Genesis integrated stability | Planned |
 
