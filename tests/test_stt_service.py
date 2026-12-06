@@ -13,6 +13,8 @@ from common.correlation import (
     request_id,
 )
 
+from speech.process import SpeechCancelled
+from speech.providers.base import SpeechError
 from stt.service import ListeningService
 
 
@@ -26,6 +28,7 @@ class ListeningServiceTests(unittest.TestCase):
             self.bus, self.manager
         )
 
+        self.beep = self.enterContext(patch("stt.service.play_activation_beep"))
         self.addCleanup(self.service.close)
 
         self.service.config = Mock()
@@ -86,6 +89,11 @@ class ListeningServiceTests(unittest.TestCase):
             self.manager.listen.call_args.kwargs["seconds"],
             14,
         )
+
+    def test_manual_stt_does_not_play_activation_beep(self):
+        self.service.on_start(self.message())
+        self.wait_worker()
+        self.beep.assert_not_called()
 
     def test_success_and_correlation(self):
 
@@ -275,10 +283,16 @@ class ListeningServiceTests(unittest.TestCase):
         def listen(**kwargs):
             self.assertFalse(locks)
             self.assertTrue(closed.is_set())
+            self.beep.assert_called_once_with(self.service.cancelled)
             self.assertIs(kwargs["model_provider"], provider)
             self.assertEqual(kwargs["seconds"], 14)
             return self.manager.listen.return_value
 
+        def play_beep(cancel):
+            self.assertFalse(locks)
+            self.assertTrue(closed.is_set())
+
+        self.beep.side_effect = play_beep
         self.manager.listen.side_effect = listen
         self.service.on_wake_start(self.message("lumi.wake.start", data={"seconds": 6}))
         self.wait_worker()
@@ -296,6 +310,29 @@ class ListeningServiceTests(unittest.TestCase):
              "recognizer_loop:utterance", "lumi.stt.state"],
         )
         self.assertTrue(all(request_id(event) == self.value for event in events))
+
+    def test_activation_beep_failure_preserves_stt(self):
+        _, detector, _, _ = self.wake_fakes()
+        detector.detect.return_value = (alias for alias in ["lume"])
+        self.beep.side_effect = SpeechError("Saida indisponivel")
+        with self.assertLogs("lumi.stt", level="WARNING"):
+            self.service.on_wake_start(self.message("lumi.wake.start"))
+            self.wait_worker()
+        self.assertEqual(len(self.emitted("lumi.stt.completed")), 1)
+        self.assertFalse(self.emitted("lumi.stt.error"))
+
+    def test_cancelled_beep_does_not_start_stt(self):
+        _, detector, _, _ = self.wake_fakes()
+        detector.detect.return_value = (alias for alias in ["lume"])
+        self.beep.side_effect = SpeechCancelled("Operacao cancelada")
+        self.service.on_wake_start(self.message("lumi.wake.start"))
+        self.wait_worker()
+        self.manager.listen.assert_not_called()
+        self.assertEqual(
+            [event.data["state"] for event in self.emitted("lumi.stt.state")],
+            ["cancelled", "idle"],
+        )
+        self.assertIsNone(self.service.active)
 
     def test_wake_timeout_releases_worker_without_stt(self):
         _, detector, _, locks = self.wake_fakes()
@@ -392,6 +429,7 @@ class ListeningServiceTests(unittest.TestCase):
         worker.join(2)
         self.assertFalse(worker.is_alive())
         self.assertEqual(self.manager.listen.call_count, 1)
+        self.beep.assert_called_once_with(self.service.cancelled)
         self.assertIs(detect.call_args.args[0], self.manager.listen.call_args.kwargs["model_provider"])
 
     def test_push_to_talk_preempts_continuous_capture(self):

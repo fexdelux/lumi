@@ -84,9 +84,17 @@ ssh -tt lumi 'cd /home/lumi_admin/lumi && "$HOME/.venvs/ovos/bin/python" scripts
 
 Wait for `DIGA LUMI!`, say “Lumi”, wait for `FALE AGORA!`, and ask a short question. After the response, test touchscreen push-to-talk while continuous mode remains enabled, then repeat the wake test to confirm re-arming. Use `--wake-off` with the same CLI to stop continuous capture at the end. Next implementation milestone: WW-08, the activation beep.
 
+## WW-08 — Activation beep
+
+Implemented, synchronized and manually accepted on the Pi. A successful wake in either mode plays a 120 ms generated tone over the selected ALSA output under the existing audio lock. The detector microphone stream is already closed, and STT opens its stream after playback finishes. Cancellation skips STT; cue playback failure logs a warning and still proceeds to STT. Touchscreen push-to-talk has no activation cue.
+
+The Pi regression suite passed 191 tests in 2.911 s. `lumi-listening.service` was restarted and reported ready with PID 28435. Direct playback through the native ALSA output Headphones succeeded in 0.158 s including setup. The maintainer confirmed successful manual behavior. The journal shows three completed cue playbacks and one subsequent successful STT result.
+
+Repeat the WW-07 manual command with `--wake-on`, say “Lumi” when prompted, and verify one beep before `FALE AGORA!`. Ask a short question and confirm the response. Test touchscreen push-to-talk separately, then use `--wake-off` to stop continuous capture. Next implementation milestone: WW-09, LCD wake status.
+
 ## Subsequent work
 
-WW-08 beep; WW-09 LCD; WW-10 touchscreen config; WW-11 provisioning; WW-12 controlled benchmark; WW-13 offline validation; WW-14 release. Coordinate microphone release before STT/TTS/diagnostics; do not hold audio or inference locks indefinitely. Resolve necessary request correlation issues in the relevant scoped task.
+WW-09 LCD; WW-10 touchscreen config; WW-11 provisioning; WW-12 controlled benchmark; WW-13 offline validation; WW-14 release. Coordinate microphone release before STT/TTS/diagnostics; do not hold audio or inference locks indefinitely. Resolve necessary request correlation issues in the relevant scoped task.
 
 ## Pending validation
 

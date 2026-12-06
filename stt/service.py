@@ -11,6 +11,7 @@ from common.correlation import (
     request_context,
 )
 
+from speech.cue import play_activation_beep
 from speech.resources import ResourceBusy
 from speech.process import SpeechCancelled
 
@@ -288,7 +289,7 @@ class ListeningService:
                 self.wake_stop.wait(1)
                 continue
 
-            self.listen(value, config["capture_seconds"], model_provider=provider)
+            self._listen_after_wake(value, config["capture_seconds"], provider)
 
     def listen_for_wake(self, value, seconds, config):
         provider = VoskModelProvider()
@@ -319,7 +320,19 @@ class ListeningService:
                     self.active = None
 
         if handoff:
-            self.listen(value, config["capture_seconds"], model_provider=provider)
+            self._listen_after_wake(value, config["capture_seconds"], provider)
+
+    def _listen_after_wake(self, value, seconds, provider):
+        try:
+            play_activation_beep(self.cancelled)
+        except SpeechCancelled:
+            self.cancelled.set()
+        except Exception:
+            logger.warning("Activation beep failed for request=%s", value, exc_info=True)
+        else:
+            logger.info("Activation beep played for request=%s", value)
+
+        self.listen(value, seconds, model_provider=provider)
 
     def listen(self, value, seconds, *, model_provider=None):
 

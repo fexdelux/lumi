@@ -193,3 +193,23 @@ Mandatory engineering journal for all development agents. Read at task start; ap
 - Status: maintainer reported successful manual operation and explicitly accepted WW-07.
 - Verification: Pi checksums matched all six WW-07 code and test files. Journal review recorded completed wake-triggered STT/TTS interactions after detections at 10:21:35 and 10:22:15, an intervening wake with an STT error, another STT/TTS completion at 10:23, and continuous mode disabled at 10:24. The journal alone does not establish whether the intervening activation was intentional.
 - Delivery: commit and push accepted changes to feature/wake-word under the approved workflow. Next milestone: WW-08 activation beep.
+
+## 2026-12-06 — WW-08 — Activation cue implementation started
+
+- Status: maintainer authorized WW-08 on clean feature/wake-word at 8502894.
+- Scope: play a short local signal after wake detection and before STT capture in both armed modes. Reuse the selected ALSA output and existing audio lock; leave touchscreen STT, LCD and provisioning outside the change.
+
+## 2026-12-06 — WW-08 — Activation beep deployed
+
+- Status: implemented and deployed under the approved workflow; manual acceptance pending.
+- Decision: generate a 120 ms faded 880 Hz tone in a temporary WAV and reuse AudioPlayback and the bounded audio lock. Both wake paths play it after releasing wake capture and before normal STT. Cue failure is logged without aborting STT; cancellation skips recognition. Touchscreen push-to-talk remains unchanged.
+- Files: speech/cue.py, stt/service.py, tests/test_activation_cue.py, tests/test_stt_service.py, docs/CURRENT-STATE.md and this journal.
+- Verification: WSL activation cue and wake detector suites passed 1 and 9 tests. The Pi regression command passed 191 tests in 2.911 s. Restarted only lumi-listening.service, which reported ready at 10:26:56 with PID 28435. Native playback of the generated cue through Headphones returned success in 0.158 s including setup. The full wake-to-beep-to-STT sequence awaits manual verification.
+- Baseline: notebook 8502894. Pi HEAD e769002 with previously synchronized feature files and WW-08 updates. Existing files overwritten on the Pi matched the notebook baseline checksums.
+- Next action: maintainer checks one audible cue before STT, response playback and no cue on manual push-to-talk, then accepts before commit/push.
+
+## 2026-12-06 — WW-08 — Manual acceptance
+
+- Status: maintainer explicitly accepted WW-08 after manual testing on the Pi.
+- Evidence: all four Pi runtime and test files matched the notebook by checksum. The Pi journal recorded three completed cue playbacks and a subsequent STT completion for the third wake request. The prior regression suite passed 191 tests.
+- Delivery: commit and push WW-08 to feature/wake-word before starting WW-09.
