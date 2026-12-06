@@ -27,6 +27,10 @@ MONTHS = (
 )
 
 STATUS = {
+    "ativado": (
+        "LUMI ATIVADA",
+        "Preparando a escuta"
+    ),
     "escutando": (
         "ESCUTANDO",
         "Estou ouvindo você"
@@ -62,7 +66,11 @@ def render(state="aguardando", now=None, processing=None):
 
     now = now or datetime.now()
 
-    theme = THEMES["aguardando" if state == "nao_entendi" else state]
+    visual_state = {
+        "ativado": "escutando",
+        "nao_entendi": "aguardando",
+    }.get(state, state)
+    theme = THEMES[visual_state]
 
     background = theme["background"]
     foreground = theme["foreground"]
@@ -240,7 +248,7 @@ def render(state="aguardando", now=None, processing=None):
 
         draw_icon(
             canvas,
-            "erro" if state == "nao_entendi" else state,
+            "erro" if state == "nao_entendi" else visual_state,
             240, 112 if state == "processando" else 132,
             foreground
         )

@@ -65,6 +65,7 @@ class UIController:
         self.processing = ProcessingStatus()
         self.pending_power = None
         self.revision = 0
+        self.wake_ready = False
 
     @property
     def page(self):
@@ -297,6 +298,12 @@ class UIController:
                 fill="#ffffff",
                 anchor="mm"
             )
+
+            if self.wake_ready and enabled:
+                canvas.text(
+                    (360, 31), "Diga Lumi",
+                    font=font(13, True), fill="#61e0bd", anchor="mm"
+                )
 
             return image
 

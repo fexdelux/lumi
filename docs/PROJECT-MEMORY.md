@@ -213,3 +213,29 @@ Mandatory engineering journal for all development agents. Read at task start; ap
 - Status: maintainer explicitly accepted WW-08 after manual testing on the Pi.
 - Evidence: all four Pi runtime and test files matched the notebook by checksum. The Pi journal recorded three completed cue playbacks and a subsequent STT completion for the third wake request. The prior regression suite passed 191 tests.
 - Delivery: commit and push WW-08 to feature/wake-word before starting WW-09.
+
+## 2026-12-06 — WW-09 — LCD implementation started
+
+- Status: maintainer authorized WW-09 after accepting WW-08, now published at 53b8a01.
+- Scope: show when wake recognition is listening, adopt the detected request into the existing correlated display lifecycle, and leave configuration controls for WW-10.
+
+## 2026-12-06 — WW-09 — LCD wake status deployed
+
+- Status: implemented and synchronized under the approved workflow; manual visual acceptance pending.
+- Decision: project continuous and bounded wake readiness onto the existing home screen with expiry and pause handling. Route detected wake requests through the current correlated STT/TTS display flow with a separate activation screen, preserving active manual requests and navigation. No persistent settings added.
+- Files: scripts/lumi-display.py, stt/service.py, ui/controller.py, ui/renderer.py, ui/wake_status.py, tests/test_wake_display.py, docs/CURRENT-STATE.md and this journal.
+- Verification: 4 focused readiness tests passed in WSL. Pi regression passed 195 tests in 2.808 s. Listening and Display restarted and were active. A first synthetic MessageBus smoke assertion read the journal before the last LCD write; subsequent journal output showed the return to idle. Repeated with a bounded journal wait and verified activated, listening, processing, speaking and idle in order, including unrelated request IDs. Visual/manual acceptance remains pending.
+- Baseline: notebook 53b8a01. Pi HEAD e769002 with prior verified feature overlays and WW-09 files. All overwritten tracked files matched the notebook baseline before synchronization.
+- Next action: maintainer verifies live LCD states, idle hint, disable behavior and touchscreen push-to-talk before acceptance, commit and push. WW-10 is touchscreen configuration.
+
+## 2026-12-06 — WW-09 — Manual retest unblocked
+
+- The maintainer reported that the wake-ready prompt did not arrive. The listening service acknowledged enable but had no capture process or resource wait. The previous synthetic LCD test had emitted global TTS speaking without its matching idle transition, leaving the wake worker paused.
+- Restored idle with a local MessageBus event after confirming no active playback. A separate subscriber received the correlated wake-ready event within its 25 s verification window. No runtime code changes were needed.
+- Next action: continue visual/manual acceptance with the capture already enabled.
+
+## 2026-12-06 — WW-09 — Manual acceptance
+
+- Status: maintainer reported successful visual/manual testing and explicitly accepted WW-09.
+- Evidence: the six runtime and test files on the Pi matched the notebook by checksum. LCD logs included a complete live activation, listening, processing, speaking and idle sequence. The prior regression suite passed 195 tests.
+- Delivery: commit and push the accepted WW-09 changes before implementation of WW-10.

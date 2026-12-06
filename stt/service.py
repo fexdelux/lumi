@@ -242,20 +242,37 @@ class ListeningService:
     def monitor_wake(self, mode_id):
         provider = VoskModelProvider()
 
+        announced = False
+
         def ready():
+            nonlocal announced
             if not self._wake_paused():
                 self.bus.emit(Message(
                     "lumi.wake.ready", {}, request_context(mode_id, "lumi-stt")
                 ))
+                announced = True
+
+        def paused():
+            nonlocal announced
+            if announced:
+                announced = False
+                try:
+                    self.bus.emit(Message(
+                        "lumi.wake.paused", {}, request_context(mode_id, "lumi-stt")
+                    ))
+                except Exception:
+                    logger.warning("Wake pause notification failed", exc_info=True)
 
         while not self.wake_stop.is_set():
             if self._wake_paused():
+                paused()
                 self.wake_stop.wait(0.1)
                 continue
 
             try:
                 config = self.config.load()
                 if not config["enabled"]:
+                    paused()
                     self.wake_stop.wait(1)
                     continue
 
@@ -266,13 +283,16 @@ class ListeningService:
                 if alias is None:
                     continue
             except (ResourceBusy, SpeechCancelled, STTCancelled):
+                paused()
                 self.wake_stop.wait(0.1)
                 continue
             except Exception:
+                paused()
                 logger.exception("Continuous wake detection failed")
                 self.wake_stop.wait(5)
                 continue
 
+            paused()
             with self.lock:
                 if self._wake_paused_locked():
                     continue

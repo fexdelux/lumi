@@ -28,6 +28,7 @@ from common.correlation import (
 )
 from ui.framebuffer_device import find_lcd
 from ui.touch import TouchReader
+from ui.wake_status import WakeStatus
 from ui.providers.audio_monitor import AudioMonitor
 
 
@@ -86,7 +87,6 @@ EVENTS = {
     "speak": "tts_pending",
     "recognizer_loop:audio_output_start": "audio_start",
     "recognizer_loop:audio_output_end": "aguardando",
-    "complete_intent_failure": "erro",
     "ovos.utterance.handled": "handled",
     "lumi.display.error": "erro"
 }
@@ -106,6 +106,12 @@ def handle_tts_state(message):
 
     if state in ("processing", "speaking", "idle"):
         events.put(("tts_state", state))
+
+
+WAKE_EVENTS = (
+    "lumi.wake.ready", "lumi.wake.paused", "lumi.wake.mode",
+    "lumi.wake.state", "lumi.wake.detected", "lumi.wake.error",
+)
 
 
 def handle_stt_event(message):
@@ -151,6 +157,8 @@ def main():
         "lumi.tts.cancelled",
         "lumi.tts.feedback.completed",
         "lumi.tts.feedback.error",
+        "complete_intent_failure",
+        *WAKE_EVENTS,
     ):
         bus.on(name, handle_stt_event)
 
@@ -178,6 +186,7 @@ def main():
             tts_active = False
             voice_request = None
             feedback_request = None
+            wake_status = WakeStatus()
 
             while True:
 
@@ -258,12 +267,20 @@ def main():
                 if state == "processando":
                     refresh = controller.processing.snapshot()
 
+                wake_remaining = wake_status.remaining(now)
+                controller.wake_ready = wake_remaining > 0
+                show_wake = (
+                    controller.wake_ready and state == "aguardando"
+                    and controller.page == "home"
+                )
+
                 frame = (
                     state,
                     clock,
                     controller.page,
                     refresh,
-                    controller.revision
+                    controller.revision,
+                    show_wake,
                 )
 
                 if frame != last_frame:
@@ -279,6 +296,9 @@ def main():
                     last_frame = frame
 
                 timeout = seconds_until_next_minute()
+
+                if show_wake:
+                    timeout = min(timeout, wake_remaining)
 
                 if state == "processando":
                     timeout = min(timeout, 1.0)
@@ -355,6 +375,32 @@ def main():
 
                         _, kind, value, data = event
 
+                        if kind in WAKE_EVENTS:
+                            wake_status.update(kind, value, data, monotonic())
+                            if (
+                                kind == "lumi.wake.detected"
+                                and value is not None
+                                and state == "aguardando"
+                                and voice_request is None
+                                and feedback_request is None
+                                and not tts_active
+                            ):
+                                voice_request = value
+                                state = "ativado"
+                                deadline = monotonic() + STATE_TIMEOUT
+                            continue
+
+                        if kind == "complete_intent_failure":
+                            if feedback_request is None and (
+                                voice_request is None or value == voice_request
+                            ):
+                                voice_request = None
+                                tts_active = False
+                                controller.processing.reset()
+                                state = "erro"
+                                deadline = monotonic() + ERROR_DURATION
+                            continue
+
                         if kind in (
                             "lumi.tts.feedback.completed",
                             "lumi.tts.feedback.error",
@@ -378,7 +424,8 @@ def main():
 
                             if phase == "loading":
                                 controller.processing.update("stt_loading")
-                                state = "processando"
+                                if state != "ativado":
+                                    state = "processando"
 
                             elif phase == "listening":
                                 state = "escutando"

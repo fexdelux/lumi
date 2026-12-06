@@ -92,9 +92,17 @@ The Pi regression suite passed 191 tests in 2.911 s. `lumi-listening.service` wa
 
 Repeat the WW-07 manual command with `--wake-on`, say “Lumi” when prompted, and verify one beep before `FALE AGORA!`. Ask a short question and confirm the response. Test touchscreen push-to-talk separately, then use `--wake-off` to stop continuous capture. Next implementation milestone: WW-09, LCD wake status.
 
+## WW-09 — LCD wake status
+
+Implemented, synchronized and manually accepted on the Pi. The home screen shows “Diga Lumi” while wake capture is ready and hides it when paused or disabled. The indicator expires if readiness stops arriving. A detected wake adopts its request ID into the existing LCD interaction lifecycle and displays “LUMI ATIVADA” before the normal listening, processing and speaking screens. Active touchscreen requests retain ownership. Wake configuration remains WW-10.
+
+The Pi regression suite passed 195 tests in 2.808 s. Listening and Display restarted and stayed active. A synthetic MessageBus smoke test on the real LCD service produced the journal sequence `ativado → escutando → processando → falando → aguardando`. It included unrelated STT and TTS events to check that they did not interrupt the sequence. The synthetic smoke test left a TTS speaking state that initially blocked live wake readiness. The missing idle event was sent, and the correlated wake-ready event was confirmed on the Pi. The maintainer accepted the visual/manual test. The Pi journal recorded live activation, listening, processing, speaking and return to idle.
+
+Use the WW-07 CLI command with `--wake-on`. Check the idle hint, say “Lumi”, and confirm the activation and normal conversation screens and return to the home screen. Check that touchscreen push-to-talk still works. Use `--wake-off` and verify that the hint disappears. Next implementation milestone: WW-10, touchscreen configuration.
+
 ## Subsequent work
 
-WW-09 LCD; WW-10 touchscreen config; WW-11 provisioning; WW-12 controlled benchmark; WW-13 offline validation; WW-14 release. Coordinate microphone release before STT/TTS/diagnostics; do not hold audio or inference locks indefinitely. Resolve necessary request correlation issues in the relevant scoped task.
+WW-10 touchscreen config; WW-11 provisioning; WW-12 controlled benchmark; WW-13 offline validation; WW-14 release. Coordinate microphone release before STT/TTS/diagnostics; do not hold audio or inference locks indefinitely. Resolve necessary request correlation issues in the relevant scoped task.
 
 ## Pending validation
 
