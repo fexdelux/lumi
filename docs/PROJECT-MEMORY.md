@@ -414,3 +414,12 @@ Mandatory engineering journal for all development agents. Read at task start; ap
 - Files: MEMORY-CONTEXT.md, ROADMAP.md, ARCHITECTURE.md, AGENTS.md, CURRENT-STATE.md and this journal.
 - Verification: documentation only; no runtime tests, hardware changes or release. Next: read-only MEM-01/USR-01/SPK-01 review, baseline and ADR proposal.
 - Baseline: e14f284bd08211ffeb8556f4b4213644a0634227.
+
+## 2026-12-06 — MEM-01/02, USR-01, SPK-01 — v0.8.0 kickoff
+
+- Status: maintainer authorized sequential implementation and incremental commits/push. SQLite and the Vosk candidate are conditional on hardware viability. Product acceptance and release remain separate.
+- Git: fetched origin and created feature/memory-context at a6de964 from the synchronized feature/wake-word with a clean notebook tree. Pi checkout e769002 has existing v0.7.0 overlays; preserved.
+- Decisions: ADR-MEM-001 and ADR-USR-001 define SQLite storage, scoped history and the local authentication boundary. No runtime integration or service changes in this increment. Vosk 0.3.45 supports attaching the Apache-2.0 vosk-model-spk-0.4 candidate to the existing recognizer. Synthetic speaker evaluation is separate from accuracy validation.
+- Verification: Pi `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/usr/lib/python3/dist-packages "$HOME/.venvs/ovos/bin/python" -m unittest discover -s tests` passed 205 tests in 3.367 s. An initial run using ovos312 with system PYTHONPATH yielded four incompatible Pillow imports; the documented ovos environment resolved them. Pi `benchmarks/memory-context-storage.py`: SQLite 3.54.1 with FTS5 available, 10,000 rows in 2,965,504 bytes, one batch in 163.911 ms, 200 indexed scoped queries at p50 0.131 ms and p95 0.154 ms. Synthetic storage probe only.
+- Files: ADR-MEM-001, ADR-USR-001, storage benchmark, CURRENT-STATE.md and this journal.
+- Next: paired speaker probe and versioned storage/profile foundations.

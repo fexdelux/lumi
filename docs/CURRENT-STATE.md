@@ -6,7 +6,7 @@ Updated: 2026-12-06. Read with [project memory](PROJECT-MEMORY.md) and [agent in
 
 - VERSION: 0.7.0 — Wake Word, classified as a development milestone.
 - Next roadmap milestone: v0.8.0 Memory & Context.
-- Active branch: feature/wake-word.
+- Active branch: feature/memory-context (based on feature/wake-word a6de964).
 - Last pre-governance baseline: e3782fd (microWakeWord selection, now superseded by ADR-WW-003). Use git rev-parse HEAD for actual current commit.
 - WW-04 implemented and synchronized to the Pi as working-tree changes on e769002. The full Pi suite and a native Vosk smoke test passed. The maintainer accepted WW-04 after the end-to-end touchscreen test.
 
@@ -148,4 +148,4 @@ The maintainer's offline RAM reading was 701 MB. The post-reconnection snapshot 
 
 ## Next milestone — v0.8.0
 
-Maintainer approved expanded planning for [Memory, Context & User Identity](MEMORY-CONTEXT.md): 24 MEM, 13 USR and 18 SPK tasks. All planned; implementation not started. SQLite and Vosk speaker model are candidates, not accepted ADRs. Start with architecture and feasibility review; preserve v0.7.0 runtime and deferred debts. Harness and tools remain v0.9.0.
+Maintainer approved expanded planning for [Memory, Context & User Identity](MEMORY-CONTEXT.md): 24 MEM, 13 USR and 18 SPK tasks. Architecture and feasibility work started. The physical SQLite probe supports the local storage decision in [ADR-MEM-001](adr/ADR-MEM-001.md). [ADR-USR-001](adr/ADR-USR-001.md) defines local authorization. Speaker feasibility is tracked separately. The reference Pi remains at e769002 with existing v0.7.0 overlays; no v0.8.0 runtime has been deployed. Harness and tools remain v0.9.0.
