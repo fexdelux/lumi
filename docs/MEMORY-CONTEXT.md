@@ -106,3 +106,12 @@ All rows are planned. Acceptance evidence is required for each; completion, auto
 Record paired baseline/feature measurements on physical Pi: idle and active CPU, PSS per affected process, system available RAM, zRAM/disk swap, storage growth, STT and end-to-end elapsed latency. Record configuration, sample duration and revision. Compare manual profile mode and optional speaker mode. Define numerical budgets with maintainer after baseline; do not claim targets are achieved without evidence. Use distinct enrollment and test samples, multiple consenting known and unknown speakers, short speech, noise, replay and speaker changes; report false acceptance/rejection and ambiguity. No biometric security guarantee. If resource/accuracy gates fail, disable speaker identification and seek explicit scope decision rather than silently marking it complete.
 
 Release requires isolation and privacy tests, existing regression preservation, offline boot and interactions, manual profile fallback, provisioning idempotence, maintainer physical acceptance, documented limitations and separate release authorization. Follow AGENTS.md and DEVELOPMENT.md; update CURRENT-STATE and PROJECT-MEMORY at each checkpoint. First task: read-only architecture/baseline review for MEM-01, USR-01 and SPK-01, then request approval for ADRs and any new model installation.
+
+## Implementation checkpoints
+
+| Tasks | Status and evidence |
+|---|---|
+| MEM-01/02, USR-01 | Architecture recorded in ADR-MEM-001 and ADR-USR-001. SQLite feasibility measured on the reference Pi. |
+| SPK-01 | Candidate API and license reviewed. |
+| SPK-02/03 | Inconclusive physical control; decision deferred in ADR-SPK-001. Dependent speaker implementation remains gated. |
+| USR-02/04/05/08, MEM-03–06 | Initial storage and authorization foundations tested in isolation. Profile UI, administrative entry point and voice integration are pending. |

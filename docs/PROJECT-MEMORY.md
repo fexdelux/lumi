@@ -423,3 +423,9 @@ Mandatory engineering journal for all development agents. Read at task start; ap
 - Verification: Pi `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/usr/lib/python3/dist-packages "$HOME/.venvs/ovos/bin/python" -m unittest discover -s tests` passed 205 tests in 3.367 s. An initial run using ovos312 with system PYTHONPATH yielded four incompatible Pillow imports; the documented ovos environment resolved them. Pi `benchmarks/memory-context-storage.py`: SQLite 3.54.1 with FTS5 available, 10,000 rows in 2,965,504 bytes, one batch in 163.911 ms, 200 indexed scoped queries at p50 0.131 ms and p95 0.154 ms. Synthetic storage probe only.
 - Files: ADR-MEM-001, ADR-USR-001, storage benchmark, CURRENT-STATE.md and this journal.
 - Next: paired speaker probe and versioned storage/profile foundations.
+
+## 2026-12-06 — SPK-02/03 — Initial benchmark stopped
+
+- Status: blocked pending a comparable single-model physical run. Candidate Vosk speaker model was authorized conditionally and never loaded by this benchmark.
+- Verification: `benchmarks/memory-context-speaker.py` with the existing Vosk environment, e769002 with v0.7.0 overlays and live services. The baseline subprocess duplicated the acoustic model. File swap rose from 2,564 to 34,996 KiB and available RAM dropped to 35 MiB. Only the benchmark process was terminated; 161 MiB available afterward. Removed temporary model and script. No accuracy, incremental PSS or latency recorded.
+- Decision: ADR-SPK-001 defers engine selection. Continue independent profile and memory work. Next speaker action: compare baseline and candidate with a single resident acoustic model in a controlled run.

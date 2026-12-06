@@ -139,3 +139,14 @@ One `volume alto` fixture at 145 words/min activated. These synthetic clips shar
 ### Follow-up offline observation
 
 The maintainer reported successful Ollama operation without network and a 701 MB RAM reading. The source and sampling method for that reading were not supplied. The subsequent SSH snapshot showed 711 MiB used and 9328 KiB in the disk-backed swap file. These observations were outside the paired WW-12 windows and do not establish incremental wake memory or zero disk swap over extended operation.
+
+## v0.8.0 feasibility — reference Raspberry Pi 3
+
+The checkout was e769002 with the existing v0.7.0 overlays. The core services kept running. These probes used generated data and the existing interpreters.
+
+| Probe | Actual result |
+|---|---|
+| SQLite (ovos312) | SQLite 3.54.1; FTS5 available; 10,000 synthetic rows used 2,965,504 bytes, inserted in one batch in 163.911 ms. An indexed scoped query over 200 samples measured p50 0.131 ms and p95 0.154 ms. |
+| Speaker control (lumi-stt) | The separate acoustic decoder ran out of the intended memory headroom before the candidate was loaded. Available RAM fell to 35 MiB; file swap rose from 2,564 to 34,996 KiB. Stopped the probe and removed its temporary artifacts. Available RAM afterward was 161 MiB. No paired latency, PSS or accuracy result is available. |
+
+Commands: stream `benchmarks/memory-context-storage.py` to the existing Python interpreter via SSH. For speech, use `benchmarks/memory-context-speaker.py <acoustic-model> <speaker-model-or-dash>` in the application checkout with the existing STT environment. Repeat the speaker comparison with a single acoustic instance in a controlled window before adopting the candidate.
