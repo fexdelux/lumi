@@ -23,6 +23,15 @@ class NetworkProvider:
         except (OSError, subprocess.SubprocessError):
             return None
 
+    def wifi_enabled(self):
+        return {"enabled": True, "disabled": False}.get(
+            self.command("radio", "wifi")
+        )
+
+    def set_wifi_enabled(self, enabled):
+        action = "on" if enabled else "off"
+        return self.command("--wait", "2", "radio", "wifi", action) is not None
+
     def read_sysfs(self, interface, field):
 
         try:
@@ -35,6 +44,7 @@ class NetworkProvider:
 
     def snapshot(self):
 
+        wifi_enabled = self.wifi_enabled()
         result = self.command(
             "--escape", "no",
             "-f",
@@ -103,6 +113,7 @@ class NetworkProvider:
         return {
             "interface": "wlan0",
             "available": result is not None,
+            "wifi_enabled": wifi_enabled,
             "connected": connected,
             "ssid": ssid,
             "signal": signal,

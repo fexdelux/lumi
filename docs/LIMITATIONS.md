@@ -38,17 +38,23 @@ timeout remain known issues.
 
 - Clean installation is pending.
 - Continuous 24-hour validation is pending.
-- Fully disconnected physical boot is pending.
+- A fully disconnected physical boot and voice interaction were verified on the reference Pi.
 - Network-restricted conversation was validated.
 - Development uses an editable fallback skill install.
 
 ## Features not implemented
 
-- Wake word.
 - Persistent conversational memory.
 - Agent Harness and MCP.
 - Bluetooth audio.
 
+
+## v0.7.0 wake-word candidate
+
+- The controlled Pi benchmark measured 76.01 MiB of additional PSS in the listening process, above the initial 50 MiB target.
+- One of 18 synthetic negative clips activated. Natural speech detection rates, live detection latency and daily false activation rates are still pending.
+- An equivalent localhost-only systemd policy blocked a controlled non-loopback TCP connection. The reference Pi also completed a disconnected boot and physical end-to-end voice test.
+- Provisioning has been checked with installed artifacts and isolated preferences. A full clean install on separate media remains pending.
 
 ## v0.6.0 limitations
 

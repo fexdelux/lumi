@@ -1,5 +1,29 @@
 # Changelog
 
+## [Unreleased] — v0.7.0 Wake Word
+
+### Added
+
+- Local wake word detection with Vosk and VAD on Raspberry Pi 3. The default activation name is Lumi, using the acoustic alias `lume`.
+- Shared Vosk acoustic model with independent wake and STT recognizers.
+- Correlated voice handoff, activation beep and automatic re-arming. Wake capture yields to foreground audio and inference operations.
+- LCD wake readiness and interaction states. The home screen places the push-to-talk microphone icon beside Settings.
+- Persistent touchscreen controls for wake enablement and the Lumi or Luna activation name. The listening service loads the saved preference at startup.
+- Provisioning candidate in the separate lumi-config repository reuses the existing Vosk environment and listening unit.
+
+### Validation
+
+- 205 regression tests passed on the Raspberry Pi 3.
+- The Pi booted with Wi-Fi off and completed wake activation, recognition, local Ollama inference and voice playback before reconnecting.
+- The lumi-config smoke suite passed, including configuration seeding and preservation checks.
+
+### Release verification still open
+
+- Accept the updated physical LCD controls and the provisioning candidate.
+- Review the controlled Pi benchmark. Continuous wake used about 4% of one core and 76.01 MiB of additional main-process PSS with zero disk swap during sampling. Live speech metrics remain open.
+
+See [benchmarks](docs/BENCHMARKS.md) and [current state](docs/CURRENT-STATE.md) for recorded results.
+
 ## [0.6.0] - 2026-12-03
 
 ### Speech-to-Text

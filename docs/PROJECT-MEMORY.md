@@ -291,3 +291,92 @@ Mandatory engineering journal for all development agents. Read at task start; ap
 
 - Status: maintainer confirmed the repositioned home-screen wake prompt is visible and accepted the layout.
 - Delivery: commit and push the accepted LCD adjustment. WW-11 remains pending its own acceptance.
+
+## 2026-12-06 — WW-12 / WW-13 — Validation started
+
+- Status: maintainer authorized both validation activities. Notebook baseline 0180839. WW-11 remains provisioned for its own acceptance.
+- Scope: measure real idle/wake resource use, exercise a reproducible native Vosk corpus, check per-service network restrictions, and verify as much of offline operation as possible over SSH. Physical disconnection requires maintainer participation because SSH is currently on Wi-Fi.
+
+## 2026-12-06 — WW-12 — Controlled benchmark measured
+
+- Status: first controlled Pi resource and synthetic corpus measurements complete. Manual acceptance and live performance qualification pending.
+- Verification: 44 s per mode, 23 PSS samples per mode. CPU from systemd unit accounting was 0.030% with wake off and 4.028% with wake on. Median main-process PSS was 43634 and 121468 KiB, a 76.01 MiB increase. Disk swap was zero during both windows; zRAM was in use. Enable-to-ready was 4.347 s. A separate capture process sample was 1114 KiB PSS.
+- Reproducible native corpus: benchmarks/wake-word-controlled.py ran under the Pi STT interpreter with Vosk 0.3.45 and generated eSpeak NG audio in memory. Detected 9/9 synthetic positives, rejected 17/18 negatives, and produced 300 ms audio-time latency. One synthetic negative activated. Daily false alarms, natural speech accuracy and live latency remain pending. Memory exceeds the initial 50 MiB target.
+- Files: benchmarks/wake-word-controlled.py, docs/BENCHMARKS.md, docs/CURRENT-STATE.md and this journal. No runtime changes.
+
+## 2026-12-06 — WW-13 — Network boundary and local services checked
+
+- Status: connected validation complete; physical offline boot and microphone acceptance pending.
+- Evidence: systemctl showed MessageBus, Core, Listening, Speech, Display and Ollama active and configured with localhost allow and any deny. A transient systemd unit with equivalent policy reached the controlled loopback TCP endpoint and failed to reach the controlled non-loopback IPv4 endpoint; unrestricted control reached both. Removed the temporary probe. No network interfaces or installed units were changed.
+- Verification: injected two correlated fixed test utterances over loopback. The Identity and local Ollama paths reached successful TTS completion in 7.724 s and 28.164 s. Verified 28 synchronized runtime and test files against notebook commit 0180839. Standard Pi regression command passed 201 tests in 3.276 s.
+- Next action: maintainer boots the Pi physically disconnected and tries wake, a local fallback, playback and push-to-talk before reconnecting for journal review. No WW-12 or WW-13 acceptance or release advanced.
+
+## 2026-12-06 — LCD pre-release — Icon-only microphone control
+
+- Status: maintainer authorized a home-layout adjustment before WW-14.
+- Scope: replace the labeled Falar control with a microphone icon, move it immediately left of settings and keep the visible button and push-to-talk hitbox aligned. Notebook baseline 0180839; the Pi controller matched before transfer. Pending WW-11/12/13 acceptance remains separate.
+
+## 2026-12-06 — LCD pre-release — Icon-only control deployed
+
+- Status: implemented, synchronized and ready for visual/manual acceptance. Updated ui/controller.py and CURRENT-STATE.md.
+- Verification: 23 Pi navigation and wake display tests passed. A Pi render and touch-zone check confirmed the microphone icon/idle colors, distinct settings hitbox and removal of the old central touch target. Restarted Display only and verified it active.
+- Next action: maintainer confirms icon placement and push-to-talk on the LCD before publishing the layout update.
+
+## 2026-12-06 — WW-14 — Release preflight and draft notes
+
+- Status: maintainer requested WW-14. Prepared unreleased notes and checked release readiness. Publication awaits unresolved manual acceptance and offline/performance disposition.
+- Baseline: notebook published feature/wake-word at 0180839, with the pending LCD adjustment and benchmark working files. Remote main 45a1348; no v0.7.0 tag. VERSION 0.6.0.
+- Verification: Pi standard regression suite passed 201 tests in 3.121 s on the current candidate. WSL lumi-config smoke passed, including three configuration seeding tests. Read-only SSH confirmed six active core units and the unchanged boot since 2026-12-02. Journal showed a wake/STT completion after the WW-11 service restart. No new physical disconnected test or manual acceptance was supplied.
+- Files: CHANGELOG.md, docs/CURRENT-STATE.md and this journal. No version bump, merge, tag or publication.
+- Next action: collect the physical acceptance of the microphone control and provisioning, complete the disconnected boot check, and agree on disposition of the observed RAM excess and remaining performance gaps before release.
+
+## 2026-12-06 — WW-14 — Publication audit blocked
+
+- Status: maintainer authorized the complete v0.7.0 release and instructed that publication stop for unresolved homologation. Updated candidate README, changelog, roadmap status, limitations and current state. Future milestones and the TD-005 v1.0.0 deferral were preserved.
+- Refs: LUMI local and origin feature/wake-word at 0180839, remote main at 45a1348, no v0.7.0 tag; main is an ancestor of feature/wake-word. lumi-config local WW-11 branch based on a51197b with unpublished files; remote provisioning baseline at a51197b and main at c71acb3. The local installer pins 1c61112 and the remote baseline pins 1685b83. Verified the local STT constraints checksum and the published LCD driver ref.
+- Verification: standard Pi regression passed 201 tests in 3.083 s. Pi and notebook matched the checksums of 29 changed runtime, test and benchmark files. `bash tests/smoke.sh` passed on WSL and Pi, and native `verify-stt-runtime.py --lumi-root` passed both grammars on the Pi. Targeted candidate/history scan returned no secret, private-address or temporary artifact hits. The Pi remains in its December 2 boot; no new disconnected evidence.
+- Blockers: WW-01/WW-02 have historical decision records rather than standalone acceptance records. WW-04–WW-10 acceptance is documented. WW-11 and the later icon-only layout await explicit acceptance. WW-12 RAM exceeds target, and live metrics/disposition are pending. WW-13 physical offline validation remains pending.
+- Next action: collect manual and offline evidence, resolve the benchmark disposition, and align lumi-config with the final candidate SHA. VERSION, main, tags and GitHub Release were held.
+
+## 2026-12-06 — WW-13 / WW-14 — Maintainer offline result
+
+- Status: maintainer reported successful Ollama operation without network and a 701 MB RAM reading. Functional offline operation is maintainer-reported. Disconnected boot remains unverified.
+- Read-only verification: the Pi journal showed completed wake, STT, Ollama inference and TTS cycles, but `uptime -s` and `journalctl --list-boots` still showed the December 2 boot. The post-reconnection `free -m` reported 711 MiB in use; `/proc/swaps` reported 9328 KiB on disk, outside the WW-12 controlled windows. No raw utterances recorded.
+- Next action: confirm whether the reported test included a reboot with both network paths down and resolve the benchmark memory disposition before publishing. No release refs changed.
+
+## 2026-12-06 — WW-13 LCD — Wi-Fi control started
+
+- Status: maintainer requested a touchscreen Wi-Fi control because the display has no terminal. Pi boot advanced to 13:53, but NetworkManager connected during that boot. A fully disconnected boot is still pending.
+- Scope: use the existing NetworkManager provider and the current Wi-Fi radio state, with an LCD affordance to turn it off and back on. An SSH permission query reported enable-disable-wifi=no. A narrow Polkit rule was prepared for review; installing the rule on the Pi requires explicit approval. Existing SSH access is left enabled during code deployment.
+
+## 2026-12-06 — WW-13 LCD — Wi-Fi control deployed
+
+- Status: touchscreen control implemented and synchronized. The maintainer explicitly authorized installing its Polkit rule on the Pi. Physical toggle/boot acceptance is pending.
+- Files: ui/controller.py, ui/providers/network.py, ui/screens/network.py, tests/test_network.py, deploy/polkit/49-lumi-wifi.rules.in, docs/CURRENT-STATE.md and this journal.
+- Decision: use NetworkManager radio state and a bounded nmcli toggle. Authorize only enable-disable-wifi for the display account in the protected lumi-display.service. The installed Polkit returned an empty system-unit attribute, so the rule verifies the kernel service cgroup and NoNewPrivs bit when this attribute is unavailable. The rule is installed on the Pi; no automatic provisioning change was made.
+- Verification: after correcting an incomplete unit-test fixture, Pi regression passed all 205 tests in 3.121 s. Restarted Display and verified Polkit authorization with pkcheck for the actual Display PID, and denial for the SSH session. Display and NetworkManager remained active and Wi-Fi enabled. No reboot or radio transition was triggered remotely.
+- Next action: maintainer turns Wi-Fi off and back on using the LCD, then boots with Wi-Fi off and verifies voice operations before reconnecting for logs.
+
+## 2026-12-06 — WW-13 LCD — Offline manual test reported successful
+
+- Status: maintainer reported the test passed with Wi-Fi off and accepted the touchscreen network control. Runtime boot evidence awaits reconnection.
+- Verification: the post-test read-only SSH probe returned no route to host. There is no newly verified boot ID or service timeline. Updated CURRENT-STATE.md and this journal locally; Pi sync is pending connectivity.
+- Next action: collect the boot, NetworkManager and correlated voice timestamps after Wi-Fi is restored, then resolve the remaining WW-14 acceptance and performance disposition.
+
+## 2026-12-06 — WW-13 — Offline voice verified after reconnection
+
+- Status: physical voice interaction with Wi-Fi disabled verified on the reference Pi. Cold boot with Wi-Fi already off remains pending.
+- Journal evidence: boot at 13:53 with Wi-Fi enabled. NetworkManager disabled Wi-Fi at 14:26:45. Wake detected at 14:27:01, STT completed at 14:27:14, local Ollama inference completed at 14:28:04, and TTS completed at 14:28:19. Wi-Fi was enabled at 14:29:26. All timestamps are Pi local time. No raw utterances recorded.
+- Next action: turn off Wi-Fi and reboot before reconnecting, then test one wake-driven response. Review the new boot chronology and benchmark disposition before publication.
+
+## 2026-12-06 — WW-13 — Disconnected boot accepted
+
+- Status: maintainer confirmed the reboot test and expected operation. Verified against the current Pi boot journal after restoring Wi-Fi.
+- Evidence: first boot entry 14:32:18 local time; NetworkManager started with Wi-Fi disabled at 14:32:29. Listening was ready at 14:32:55. Wake at 14:35:54, STT at 14:36:07, local Ollama completion at 14:36:54, and TTS at 14:36:56 all preceded Wi-Fi enable at 14:37:09 and connectivity at 14:37:17. No utterance text recorded.
+- Next action: resolve the WW-12 performance disposition and outstanding LCD/provisioning acceptance before the version bump and publication. No release refs advanced.
+
+## 2026-12-06 — Feature branch synchronization
+
+- Status: maintainer explicitly asked to commit the current LUMI changes and pull upstream to unblock a local README merge. This commit preserves the candidate and validation work; release approval remains a separate decision.
+- Baseline: local feature/wake-word at 0180839, upstream at 8de5c3f. The two upstream commits add and resize the approved logo. The local README changes document the development candidate under Current version.
+- Verification: git diff --check passed. The latest recorded Pi regression remains 205 tests because upstream changes are limited to the README and logo. Replay the local commit over upstream and verify both edits are present.

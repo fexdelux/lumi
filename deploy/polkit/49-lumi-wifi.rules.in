@@ -1,0 +1,32 @@
+polkit.addRule(function (action, subject) {
+    if (action.id !== "org.freedesktop.NetworkManager.enable-disable-wifi" ||
+        subject.user !== "@USER@") {
+        return;
+    }
+
+    if (subject.system_unit) {
+        if (subject.system_unit === "lumi-display.service" && subject.no_new_privileges) {
+            return polkit.Result.YES;
+        }
+        return;
+    }
+
+    // Some installations do not provide the Polkit system-unit attribute.
+    if (typeof subject.pid !== "number" || subject.pid <= 1 ||
+        Math.floor(subject.pid) !== subject.pid) {
+        return;
+    }
+
+    var process = "/proc/" + subject.pid;
+    try {
+        var info = polkit.spawn([
+            "/usr/bin/cat", process + "/cgroup", process + "/status"
+        ]);
+        if (/^0::\/system\.slice\/lumi-display\.service$/m.test(info) &&
+            /^NoNewPrivs:[ \t]+1$/m.test(info)) {
+            return polkit.Result.YES;
+        }
+    } catch (error) {
+        return;
+    }
+});

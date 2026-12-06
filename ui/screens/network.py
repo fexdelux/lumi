@@ -13,12 +13,8 @@ from ..components import (
     button
 )
 
-from ..providers.network import NetworkProvider
-
-
-provider = NetworkProvider()
-
-DETAILS_BUTTON = (100, 265, 380, 309)
+WIFI_BUTTON = (12, 269, 229, 310)
+DETAILS_BUTTON = (245, 269, 468, 310)
 
 
 def information(canvas, y, label, value):
@@ -64,7 +60,7 @@ def information(canvas, y, label, value):
     )
 
 
-def render_network(details=False):
+def render_network(provider, *, details=False, message=""):
 
     data = provider.snapshot()
 
@@ -104,7 +100,12 @@ def render_network(details=False):
 
     connected = data["connected"]
 
-    if not data["available"]:
+    if data["wifi_enabled"] is False:
+
+        status = "Wi-Fi desligado"
+        color = SECONDARY
+
+    elif not data["available"]:
 
         status = "Rede indisponível"
         color = "#facc15"
@@ -197,23 +198,32 @@ def render_network(details=False):
         "Indisponível"
     )
 
-    information(canvas, 173, "IPv4", ipv4)
+    information(canvas, 169, "IPv4", ipv4)
 
     information(
-        canvas, 207,
+        canvas, 199,
         "Gateway", data["gateway"]
     )
 
     information(
-        canvas, 241,
+        canvas, 229,
         "Ethernet", ethernet
     )
 
+    if message:
+        canvas.text(
+            (24, 256), message, font=font(14), fill="#facc15", anchor="lm"
+        )
+
+    wifi_enabled = data["wifi_enabled"]
     button(
-        canvas,
-        DETAILS_BUTTON,
-        "Mais informações",
-        size=19
+        canvas, WIFI_BUTTON,
+        {True: "Desligar Wi-Fi", False: "Ligar Wi-Fi"}.get(
+            wifi_enabled, "Wi-Fi indisponível"
+        ),
+        color="#475569" if wifi_enabled is None else PANEL,
+        size=17,
     )
+    button(canvas, DETAILS_BUTTON, "Mais informações", size=17)
 
     return image

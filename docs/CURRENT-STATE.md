@@ -94,7 +94,7 @@ Repeat the WW-07 manual command with `--wake-on`, say “Lumi” when prompted, 
 
 ## WW-09 — LCD wake status
 
-Implemented, synchronized and manually accepted on the Pi. The home screen shows “Diga Lumi” while wake capture is ready and hides it when paused or disabled. The indicator expires if readiness stops arriving. A detected wake adopts its request ID into the existing LCD interaction lifecycle and displays “LUMI ATIVADA” before the normal listening, processing and speaking screens. Active touchscreen requests retain ownership. The wake-ready hint is now aligned below the LUMI wordmark per maintainer request. The update was synchronized, Display restarted and the maintainer accepted the physical screen layout.
+Implemented, synchronized and manually accepted on the Pi. The home screen shows “Diga Lumi” while wake capture is ready and hides it when paused or disabled. The indicator expires if readiness stops arriving. A detected wake adopts its request ID into the existing LCD interaction lifecycle and displays “LUMI ATIVADA” before the normal listening, processing and speaking screens. Active touchscreen requests retain ownership. The wake-ready hint is now aligned below the LUMI wordmark per maintainer request. The maintainer accepted the hint placement below the wordmark. A later layout update moved manual push-to-talk to an icon-only microphone button immediately left of the settings gear. That update is live on the Pi and pending manual acceptance.
 
 The Pi regression suite passed 195 tests in 2.808 s. Listening and Display restarted and stayed active. A synthetic MessageBus smoke test on the real LCD service produced the journal sequence `ativado → escutando → processando → falando → aguardando`. It included unrelated STT and TTS events to check that they did not interrupt the sequence. The synthetic smoke test left a TTS speaking state that initially blocked live wake readiness. The missing idle event was sent, and the correlated wake-ready event was confirmed on the Pi. The maintainer accepted the visual/manual test. The Pi journal recorded live activation, listening, processing, speaking and return to idle.
 
@@ -116,10 +116,33 @@ The provisioning candidate was staged on the Pi at `/home/lumi_admin/lumi-config
 
 Manual acceptance: the maintainer can say “Lumi” directly at the Pi and verify the saved mode arms without the CLI after the service restart. Full installer application and a clean install on separate media remain unverified. The active Pi reports `throttled=0x50000`, so the installer preflight was preserved and the full installer was not applied to this Pi. Next milestone after acceptance: WW-12 controlled benchmark.
 
-## Subsequent work
+## WW-12 — Controlled benchmark
 
-WW-12 controlled benchmark; WW-13 offline validation; WW-14 release. Coordinate microphone release before STT/TTS/diagnostics; do not hold audio or inference locks indefinitely. Resolve necessary request correlation issues in the relevant scoped task.
+Pi measurements completed and recorded in [Benchmarks](BENCHMARKS.md). The 44 s paired idle samples measured 4.028% of one core with wake active, 76.01 MiB additional main-process PSS and zero disk swap. The synthetic native corpus detected 9/9 positive clips, rejected 17/18 negatives and showed 300 ms audio-time detection latency. RAM exceeded the initial 50 MiB target. Live speech, elapsed live detection latency and daily false activation rate remain pending; there is no performance acceptance yet.
+
+## WW-13 — Offline validation
+
+Confirmed all six core service units active with localhost-only policies. A transient systemd IPv4 probe using the same restrictions could reach loopback and blocked the reachable non-loopback socket. With the Pi still connected for SSH, correlated text-injected Identity and local Ollama requests completed audio playback in 7.724 s and 28.164 s respectively. The maintainer subsequently reported successful Ollama operation without network and a RAM reading of 701 MB. The Pi journal shows completed wake/STT/Ollama/TTS interactions, while the boot record still starts on 2026-12-02. Functional offline operation is maintainer-reported; a disconnected startup remains unverified. The synchronized Pi runtime matched the notebook candidate checksums and passed 201 regressions.
+
+Manual test: keep the saved wake preference enabled. With no Ethernet link and Wi-Fi disconnected before boot, restart the Pi locally and wait for the home wake hint. Test “Lumi” followed by an identity question, a question routed to local Ollama, and touchscreen push-to-talk. Restore connectivity after observing the result so SSH can collect boot logs. The LCD now exposes a Wi-Fi radio toggle under Settings → Network. The maintainer authorized installing its narrow Polkit rule. On the Pi, the display service was permitted and the SSH session denied for the same action. Wi-Fi stayed enabled during deployment. The maintainer subsequently accepted the touchscreen network control and reported a successful test without Wi-Fi. After reconnection, the journal verified that Wi-Fi was disabled from 14:26:45 to 14:29:26. Wake, STT, Ollama and TTS completed inside that interval. A second boot at 14:32 started with Wi-Fi disabled. Wake, STT, Ollama and TTS completed by 14:36:56, before Wi-Fi was re-enabled at 14:37:09. The maintainer confirmed expected behavior and the logs close the WW-13 offline boot check.
+
+## WW-14 — Release audit
+
+**Publication blocked by outstanding validation.** The candidate is a development milestone. The latest published VERSION is 0.6.0.
+
+| Scope | Audit result |
+|---|---|
+| WW-01–WW-03 | Historical engine evaluations and superseded ADRs are recorded. The maintainer accepted ADR-WW-003 and shared-model feasibility was demonstrated. Separate WW-01/WW-02 acceptance records were not found. |
+| WW-04–WW-10 | Explicit maintainer acceptance recorded for each milestone. The later icon-only microphone adjustment is awaiting physical acceptance. |
+| WW-11 | Native Vosk verification and provisioning smoke passed. Existing configuration was preserved in the isolated trial. Formal acceptance and the final release SHA pin remain open. |
+| WW-12 | Controlled benchmark done. RAM exceeded 50 MiB (76.01 MiB additional PSS), with one synthetic false activation. Live accuracy, live latency and daily false activation rate are unresolved. |
+| WW-13 | Loopback policy probe and the local response flow passed. The maintainer accepted the network screen. Pi journal verified wake, STT, Ollama and TTS while Wi-Fi was off. The later boot began with Wi-Fi disabled and completed a full wake/STT/Ollama/TTS interaction before reconnection. WW-13 accepted. |
+| WW-14 | Release notes and preflight are ready. Version bump, pending commits, merge, tag and publication are held for acceptance. |
+
+Candidate checks: 201 tests passed on the Pi in 3.083 s. Checksums matched all 29 changed runtime, test and benchmark files between the Pi and notebook. The provisioning smoke passed on WSL and Pi, and the native checker built both grammars. The local installer pins the published WW-10 commit 1c61112, with the expected STT constraints checksum and LCD driver ref. The remote installer branch still pins the older 0.6.0 candidate 1685b83.
+
+Remote refs: LUMI feature/wake-word at 0180839 and main at 45a1348; no v0.7.0 tag. The local LUMI candidate has working-tree changes. lumi-config feature/provisioning-baseline is published at a51197b and main at c71acb3; the WW-11 changes are local. The targeted scan of candidate files and reachable history returned no matches for credential patterns, the disclosed development value, private IPv4 literals or temporary/audio/model file names.
 
 ## Pending validation
 
-163 regression tests passed at the v0.6.0 baseline. The Pi suite passed for the WW-04 working tree as described above. Wake-word recognition accuracy, false alarms, CPU, incremental memory and activation latency remain unvalidated. Clean installation, extended stability and independent offline/network enforcement remain pending. Historical TD-005 investigation deferred until v1.0.0.
+The maintainer's offline RAM reading was 701 MB. The post-reconnection snapshot showed 711 MiB used and 9328 KiB used in the disk swap file, outside the controlled WW-12 measurement windows. These figures are separate from the 76.01 MiB incremental PSS result. Live wake accuracy, live latency and daily false activations remain unmeasured. The controlled RAM and CPU results are in BENCHMARKS.md. Clean installation and extended stability remain pending. Historical TD-005 investigation stays deferred until v1.0.0.

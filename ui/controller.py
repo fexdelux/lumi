@@ -16,7 +16,7 @@ from .screens.weather import render_weather
 from .icons import draw_gear
 from .theme import font
 
-MIC_BUTTON = (160, 4, 320, 58)
+MIC_BUTTON = (342, 4, 394, 58)
 from .components import contains
 
 from .screens.settings import render_settings
@@ -35,10 +35,11 @@ from .screens.power import (
 
 from .providers.power import PowerProvider
 from .providers.display import DisplayProvider
+from .providers.network import NetworkProvider
 
 from .screens.network import (
     render_network,
-    DETAILS_BUTTON
+    DETAILS_BUTTON, WIFI_BUTTON
 )
 
 from .screens.display import (
@@ -61,6 +62,8 @@ class UIController:
         self.skills = SkillsController(self.navigation)
         self.power = PowerProvider()
         self.display = DisplayProvider()
+        self.network = NetworkProvider()
+        self.network_message = ""
 
         self.processing = ProcessingStatus()
         self.pending_power = None
@@ -182,6 +185,17 @@ class UIController:
 
         if self.page == "network":
 
+            if contains(WIFI_BUTTON, x, y):
+                enabled = self.network.wifi_enabled()
+                if enabled is None:
+                    self.network_message = "Wi-Fi indisponível"
+                elif self.network.set_wifi_enabled(not enabled):
+                    self.network_message = ""
+                else:
+                    self.network_message = "Não foi possível alterar o Wi-Fi"
+                self.revision += 1
+                return True
+
             if contains(DETAILS_BUTTON, x, y):
                 self.navigation.page = "network_details"
                 return True
@@ -265,38 +279,31 @@ class UIController:
                 fill="#136c40" if enabled else "#475569"
             )
 
+            mic_x = (MIC_BUTTON[0] + MIC_BUTTON[2]) // 2
             canvas.rounded_rectangle(
-                (178, 12, 192, 33),
+                (mic_x - 7, 12, mic_x + 7, 33),
                 radius=7,
                 outline="#ffffff",
                 width=2
             )
 
             canvas.arc(
-                (173, 20, 197, 41),
+                (mic_x - 12, 20, mic_x + 12, 41),
                 0, 180,
                 fill="#ffffff",
                 width=2
             )
 
             canvas.line(
-                (185, 41, 185, 47),
+                (mic_x, 41, mic_x, 47),
                 fill="#ffffff",
                 width=2
             )
 
             canvas.line(
-                (177, 47, 193, 47),
+                (mic_x - 8, 47, mic_x + 8, 47),
                 fill="#ffffff",
                 width=2
-            )
-
-            canvas.text(
-                (250, 31),
-                "Falar" if enabled else "Inativo",
-                font=font(22, True),
-                fill="#ffffff",
-                anchor="mm"
             )
 
             if self.wake_label and enabled:
@@ -323,10 +330,10 @@ class UIController:
             return render_weather(self.weather)
 
         if self.page == "network":
-            return render_network()
+            return render_network(self.network, message=self.network_message)
 
         if self.page == "network_details":
-            return render_network(details=True)
+            return render_network(self.network, details=True)
 
         if self.page == "display":
             return render_display(self.display)

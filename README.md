@@ -9,7 +9,14 @@ to run on resource-constrained embedded hardware.
 
 ## Current version
 
-**0.6.0 — Speech-to-Text**
+**Latest published version: 0.6.0 — Speech-to-Text**
+
+**Development candidate: 0.7.0 — Wake Word.** Enables opt-in voice
+activation with local Vosk on the Raspberry Pi 3. On the touchscreen, open
+**Configurações → Áudio → Escuta e diagnóstico (STT)** to enable activation
+and select Lumi or Luna. The candidate passed 205 Pi regression tests and a physically disconnected boot with wake, local inference and spoken response.
+See the [release validation status](docs/CURRENT-STATE.md#ww-14--release-audit)
+for the remaining release checks.
 
 ## Project goals
 

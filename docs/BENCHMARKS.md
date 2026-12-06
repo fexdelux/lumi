@@ -100,3 +100,42 @@ These are prototype observations, not controlled
 performance guarantees. Cold and warm inference
 used different prompts. Vosk confidence is not
 equivalent to measured word recognition accuracy.
+
+## WW-12 — Controlled wake-word observations on the Pi
+
+Date: 2026-12-06. Raspberry Pi 3 Model B ARM64, Debian 13, Vosk 0.3.45, `vosk-model-small-pt-0.3`, default alias `lume`. The notebook baseline was 0180839. The Pi used the equivalent synchronized runtime files on an older checkout base (e769002); WW-12 added a benchmark only.
+
+### Service resource use
+
+Paired runs on the same listening service process, with the current saved mode restored afterward. No speech was requested during these windows. Each run took 44 s and sampled the service's main-process `smaps_rollup` PSS every 2 s. CPU came from the systemd unit's `CPUUsageNSec` delta and includes child capture CPU. The `arecord` child was not included in the PSS series; a separate post-run sample showed about 1.09 MiB PSS for that child.
+
+| Metric | Wake disabled | Continuous wake |
+|---|---:|---:|
+| Mean CPU, percent of one core | 0.030% | 4.028% |
+| Median main-process PSS | 42.61 MiB | 118.62 MiB |
+| Peak main-process PSS in sampled window | 42.61 MiB | 118.62 MiB |
+| System disk-backed swap used during samples | 0 KiB | 0 KiB |
+
+The median main-process increment was 76.01 MiB, above the initial 50 MiB target. CPU was below 10%. The enabled sample emitted two re-arm readiness events and zero detections. Enable-to-first-ready was 4.347 s, a startup measurement distinct from detection latency. zRAM remained in use; current `get_throttled` was `0x50000`, and a kernel USB transfer warning was recorded during the wider observation period.
+
+### Synthetic controlled corpus
+
+Run from the Pi checkout:
+
+```bash
+PYTHONPATH=. "$HOME/.venvs/lumi-stt/bin/python" benchmarks/wake-word-controlled.py
+```
+
+The script generates in-memory pt-BR eSpeak NG fixtures at three speeds and varies gain for positives. Audio is framed at 16 kHz and passed to the production detector. Audio-time latency is the number of PCM frames from the last VAD-active frame to emitted detection, without real-time ALSA or response playback.
+
+| Metric | Observed |
+|---|---:|
+| Positive clips detected | 9/9 |
+| Negative clips rejected | 17/18 |
+| Audio-time latency, min/median/max | 300/300/300 ms |
+
+One `volume alto` fixture at 145 words/min activated. These synthetic clips share one voice. Human speech accuracy, live end-to-end latency, and the daily false activation rate remain unmeasured. Neither the short idle window nor the synthetic corpus supports a daily extrapolation.
+
+### Follow-up offline observation
+
+The maintainer reported successful Ollama operation without network and a 701 MB RAM reading. The source and sampling method for that reading were not supplied. The subsequent SSH snapshot showed 711 MiB used and 9328 KiB in the disk-backed swap file. These observations were outside the paired WW-12 windows and do not establish incremental wake memory or zero disk swap over extended operation.
