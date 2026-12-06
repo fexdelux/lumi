@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/lumi-genesis-150.webp" alt="LUMI Genesis — Local Universal Machine Intelligence" height="150" />
+</p>
+
 # LUMI Genesis
 
 An offline-first personal voice assistant designed
