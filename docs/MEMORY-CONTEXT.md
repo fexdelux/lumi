@@ -1,6 +1,6 @@
 # LUMI Genesis v0.8.0 — Memory, Context & User Identity
 
-Status: planned; scope approved by maintainer on 2026-12-06. No implementation or hardware validation yet. Candidate technologies and thresholds require ADR approval and measurement. Baseline: v0.7.0 development release (205 Pi regression tests).
+Status: in progress; scope approved by maintainer on 2026-12-06. Storage feasibility and isolated profile, memory and LCD tests are recorded below. Private voice transport and speaker viability remain gated. Baseline: v0.7.0 development release (205 Pi regression tests).
 
 ## Goals and constraints
 
@@ -117,5 +117,6 @@ Release requires isolation and privacy tests, existing regression preservation, 
 | USR-02/04/05/08, MEM-03–06 | Initial storage and authorization foundations tested in isolation. Profile UI, administrative entry point and voice integration are pending. |
 | USR-03/07/09/10/12/13, MEM-07–13/18–21 | Local foundations and CLI candidate. Automated evidence covers profile revocation and deletion, expiring sessions, private/shared lookup, consent, concurrent history deduplication, retention and the pre-integration byte budget. Physical CLI interaction, LCD and end-to-end privacy remain pending. |
 | MEM-14 | Optional summarization deferred until a model/context budget is measured. No derived summaries are created. |
-| MEM-15/16/17, USR-06/11 | Private voice integration and LCD activation are pending. The current fallback speaks plaintext on the shared local bus and TTS can cache the audio. The display unit uses NoNewPrivileges. These boundaries must be addressed before exposing private memory or administrative enrollment. |
+| MEM-17, USR-06/11 | Opt-in LCD candidate for profile enrollment, manual authentication, read and confirmed deletion. The OS-authorized terminal issues a single-use code. Isolated ARM64 tests rendered 480×320 and exercised touch coordinates; physical LCD/terminal acceptance is pending. |
+| MEM-15/16 | Private voice integration blocked. The current fallback speaks plaintext on the shared local bus and TTS can cache the audio. [ADR-MEM-002](adr/ADR-MEM-002.md) proposes a protected local handoff for approval. |
 | MEM-22–24, SPK-04–18 | Physical product gates, provisioning, release and the remaining speaker work are open. |

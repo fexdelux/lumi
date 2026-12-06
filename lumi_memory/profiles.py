@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from hashlib import scrypt, sha256
 from hmac import compare_digest
 import os
-from secrets import token_bytes, token_hex
+from secrets import randbelow, token_bytes, token_hex
 from time import time
 from uuid import uuid4
 
@@ -135,3 +135,48 @@ class Profiles:
             raise ValueError("profile deletion requires explicit confirmation")
         with self.storage.transaction(write=True) as db:
             return db.execute("DELETE FROM profiles WHERE id=?", (profile,)).rowcount == 1
+
+    def issue_enrollment(self, name):
+        self._require_administrator()
+        name = self._validate_name(name)
+        code = f"{randbelow(10**12):012d}"
+        with self.storage.transaction(write=True) as db:
+            db.execute("DELETE FROM enrollment")
+            db.execute(
+                "INSERT INTO enrollment(singleton, digest, name, expires_at) VALUES (1, ?, ?, ?)",
+                (sha256(code.encode()).digest(), name, int(self.clock()) + SESSION_SECONDS),
+            )
+        return code
+
+    def redeem_enrollment(self, code, password):
+        if not (len(code) == 12 and code.isascii() and code.isdigit() and _valid_password(password)):
+            return None
+        with self.storage.transaction(write=True) as db:
+            ticket = db.execute("SELECT * FROM enrollment").fetchone()
+            now = int(self.clock())
+            if ticket is None:
+                return None
+            if not (now < ticket["expires_at"] <= now + SESSION_SECONDS) or ticket["attempts"] >= 5:
+                db.execute("DELETE FROM enrollment")
+                return None
+            if not compare_digest(ticket["digest"], sha256(code.encode()).digest()):
+                db.execute("UPDATE enrollment SET attempts=attempts+1")
+                return None
+            salt = token_bytes(16)
+            profile = str(uuid4())
+            db.execute(
+                "INSERT INTO profiles(id, name, credential, created_at) VALUES (?, ?, ?, ?)",
+                (profile, ticket["name"], salt + _derive(password, salt), now),
+            )
+            db.execute("DELETE FROM enrollment")
+            return profile
+
+    def local_profile_choices(self):
+        with self.storage.transaction() as db:
+            return [tuple(row) for row in db.execute(
+                "SELECT id, name FROM profiles ORDER BY name, id LIMIT 100"
+            )]
+
+    def is_verified(self, session, *, channel):
+        with self.storage.transaction() as db:
+            return self.principal(db, session, channel=channel) is not None

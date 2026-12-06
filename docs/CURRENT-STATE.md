@@ -152,6 +152,6 @@ Maintainer approved expanded planning for [Memory, Context & User Identity](MEMO
 
 ### v0.8.0 implementation checkpoint
 
-The feature branch now includes an isolated SQLite store, authenticated channel sessions, opt-in history, scoped facts and preferences, household grants, bounded context construction and a terminal management candidate. Combined Pi tests passed (217). The running services on the Pi remain v0.7.0. See the task register in [Memory, Context & User Identity](MEMORY-CONTEXT.md).
+The feature branch now includes an isolated SQLite store, authenticated channel sessions, opt-in history, scoped facts and preferences, household grants, bounded context construction and a terminal management candidate. The optional LCD supports an OS-authorized enrollment code, manual login and local memory inspection/deletion. The isolated candidate checkout passed 222 Pi tests, including rendering and simulated touch at 480×320. The running services on the Pi remain v0.7.0. See the task register in [Memory, Context & User Identity](MEMORY-CONTEXT.md).
 
-Private context has no route through the existing plaintext `speak` bus event or persistent TTS cache. Secure output transport, authorization from the LCD, an OS-approved path for LCD enrollment and the speaker viability gate remain open. No v0.8.0 version, provisioning or release change.
+Private context has no route through the existing plaintext `speak` bus event or persistent TTS cache. Physical LCD and terminal acceptance, approval of [private interaction transport](adr/ADR-MEM-002.md) and the speaker viability gate remain open. No v0.8.0 version, provisioning or release change.

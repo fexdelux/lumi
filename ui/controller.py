@@ -1,3 +1,5 @@
+import sqlite3
+
 from PIL import ImageDraw
 
 from .renderer import render
@@ -15,9 +17,11 @@ from .screens.audio import render_audio
 from .screens.weather import render_weather
 from .icons import draw_gear
 from .theme import font
+from .memory_controller import ENTRY as MEMORY_ENTRY, MemoryController
+from .screens.memory import render_memory
 
 MIC_BUTTON = (342, 4, 394, 58)
-from .components import contains
+from .components import button, contains
 
 from .screens.settings import render_settings
 
@@ -51,8 +55,9 @@ from .screens.display import (
 
 
 class UIController:
+    memory = None
 
-    def __init__(self):
+    def __init__(self, memory_profiles=None):
 
         self.navigation = Navigation()
         self.weather = WeatherController(self.navigation)
@@ -69,6 +74,7 @@ class UIController:
         self.pending_power = None
         self.revision = 0
         self.wake_label = None
+        self.memory = MemoryController(memory_profiles) if memory_profiles else None
 
     @property
     def page(self):
@@ -78,6 +84,24 @@ class UIController:
 
         if state != "aguardando":
             return False
+
+        if self.memory and (
+            self.page == "memory"
+            or (self.page == "settings" and contains(MEMORY_ENTRY, x, y))
+        ):
+            try:
+                if self.page == "settings":
+                    self.memory.open()
+                    self.navigation.page = "memory"
+                elif contains(BACK, x, y):
+                    if not self.memory.back():
+                        self.navigation.page = "settings"
+                else:
+                    self.memory.touch(x, y)
+            except (OSError, sqlite3.Error):
+                self._disable_memory()
+            self.revision += 1
+            return True
 
         if self.pending_power:
 
@@ -241,6 +265,13 @@ class UIController:
 
         if state != "aguardando":
 
+            if self.memory and self.page == "memory":
+                try:
+                    self.memory.reset()
+                except (OSError, sqlite3.Error):
+                    self._disable_memory()
+                self.navigation.page = "settings"
+
             if self.pending_power:
                 self.pending_power = None
                 self.revision += 1
@@ -341,7 +372,22 @@ class UIController:
         if self.page == "system":
             return render_system()
 
-        return render_settings(self.page)
+        if self.memory and self.page == "memory":
+            try:
+                self.memory.refresh()
+                return render_memory(self.memory)
+            except (OSError, sqlite3.Error):
+                self._disable_memory()
+
+        image = render_settings(self.page)
+        if self.memory and self.page == "settings":
+            button(ImageDraw.Draw(image), MEMORY_ENTRY, "Perfis e memória", size=15)
+        return image
+
+    def _disable_memory(self):
+        self.memory = None
+        self.navigation.page = "settings"
+        print("LCD: memória local indisponível", flush=True)
 
     def draw(self, fb, state):
 

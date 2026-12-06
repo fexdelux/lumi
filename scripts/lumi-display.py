@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 
+import os
+import sqlite3
 import sys
 import signal
 
@@ -39,8 +41,25 @@ TTS_TIMEOUT = 240.0
 ERROR_DURATION = 5.0
 STATE_TIMEOUT = 160.0
 
+def local_memory_profiles():
+    candidate = os.environ.get("LUMI_MEMORY_DATABASE")
+    if not candidate:
+        return None
+    from lumi_memory.profiles import Profiles
+    from lumi_memory.storage import Storage
+
+    try:
+        path = Path(candidate).expanduser()
+        if not path.is_absolute() or path.resolve().is_relative_to(HOME / "lumi"):
+            raise ValueError("invalid database location")
+        return Profiles(Storage(path))
+    except (OSError, ValueError, RuntimeError, sqlite3.Error):
+        print("LCD: memória local indisponível", flush=True)
+        return None
+
+
 events = Queue()
-controller = UIController()
+controller = UIController(memory_profiles=local_memory_profiles())
 
 controller.skills.cache.notify = (
     lambda: events.put(("skills_updated",))
@@ -275,6 +294,10 @@ def main():
                         else ("finished", test.snapshot()["revision"])
                     )
 
+                memory_active = state == "aguardando" and controller.page == "memory"
+                if memory_active:
+                    refresh = int(monotonic())
+
                 if state == "processando":
                     refresh = controller.processing.snapshot()
 
@@ -310,6 +333,9 @@ def main():
 
                 if wake_label:
                     timeout = min(timeout, wake_remaining)
+
+                if memory_active:
+                    timeout = min(timeout, 1.0)
 
                 if state == "processando":
                     timeout = min(timeout, 1.0)

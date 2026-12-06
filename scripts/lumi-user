@@ -33,6 +33,7 @@ def parse_args():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("profiles")
     commands.add_parser("create").add_argument("name")
+    commands.add_parser("enrollment-code").add_argument("name")
     rename = commands.add_parser("rename")
     rename.add_argument("profile")
     rename.add_argument("name")
@@ -130,6 +131,8 @@ def main():
         if password != getpass("Confirme a senha do perfil: "):
             raise ValueError("senhas diferentes")
         print(profiles.create(args.name, password))
+    elif args.command == "enrollment-code":
+        print(profiles.issue_enrollment(args.name))
     elif args.command == "rename":
         return 0 if profiles.rename(args.profile, args.name) else 1
     elif args.command == "delete-profile":

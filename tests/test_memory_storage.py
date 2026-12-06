@@ -1,3 +1,4 @@
+from contextlib import closing
 import os
 from pathlib import Path
 import sqlite3
@@ -30,7 +31,7 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(self.path.parent.stat().st_mode & 0o777, 0o700)
         reopened = Storage(self.path)
         with reopened.transaction(write=True) as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 1)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 2)
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute("INSERT INTO household_members VALUES ('missing')")
 
@@ -46,14 +47,14 @@ class StorageTests(unittest.TestCase):
 
     def test_future_version_refused_and_failed_migration_rolls_back(self):
         with self.storage.transaction(write=True) as db:
-            db.execute("PRAGMA user_version=2")
+            db.execute("PRAGMA user_version=3")
         with self.assertRaises(RuntimeError):
             Storage(self.path)
         with patch("lumi_memory.storage.MIGRATIONS", (("CREATE TABLE a(x)", "INVALID"),)):
             other = self.path.with_name("failure.db")
             with self.assertRaises(sqlite3.OperationalError):
                 Storage(other)
-        with sqlite3.connect(other) as db:
+        with closing(sqlite3.connect(other)) as db:
             self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 0)
             self.assertIsNone(db.execute("SELECT name FROM sqlite_master WHERE name='a'").fetchone())
 
@@ -158,3 +159,37 @@ class StorageTests(unittest.TestCase):
         history.begin(session, channel="lcd")
         with self.storage.transaction() as db:
             self.assertEqual(db.execute("SELECT count(*) FROM messages").fetchone()[0], 0)
+
+    def test_os_issued_enrollment_is_single_use_and_expires(self):
+        with patch.object(self.profiles, "_require_administrator"):
+            ticket = self.profiles.issue_enrollment("First")
+        wrong = "000000000000" if ticket != "000000000000" else "111111111111"
+        self.assertIsNone(self.profiles.redeem_enrollment(wrong, "fixture-password"))
+        profile = self.profiles.redeem_enrollment(ticket, "fixture-password")
+        self.assertIsNotNone(profile)
+        self.assertIsNotNone(self.profiles.authenticate(profile, "fixture-password", "lcd"))
+        self.assertIsNone(self.profiles.redeem_enrollment(ticket, "fixture-password"))
+        with patch.object(self.profiles, "_require_administrator"):
+            ticket = self.profiles.issue_enrollment("Expired")
+        self.now += SESSION_SECONDS
+        self.assertIsNone(self.profiles.redeem_enrollment(ticket, "fixture-password"))
+
+    def test_enrollment_rejects_exhausted_ticket(self):
+        with patch.object(self.profiles, "_require_administrator"):
+            ticket = self.profiles.issue_enrollment("First")
+        wrong = "000000000000" if ticket != "000000000000" else "111111111111"
+        for _ in range(5):
+            self.assertIsNone(self.profiles.redeem_enrollment(wrong, "fixture-password"))
+        self.assertIsNone(self.profiles.redeem_enrollment(ticket, "fixture-password"))
+
+    def test_second_migration_preserves_existing_profile(self):
+        from lumi_memory.storage import MIGRATIONS
+
+        old_path = self.path.with_name("old.db")
+        with patch("lumi_memory.storage.MIGRATIONS", MIGRATIONS[:1]):
+            old = Profiles(Storage(old_path), authorize_admin=lambda: True)
+            profile = old.create("Fixture", "fixture-password")
+        upgraded = Profiles(Storage(old_path))
+        self.assertIsNotNone(upgraded.authenticate(profile, "fixture-password", "terminal"))
+        with upgraded.storage.transaction() as db:
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 2)

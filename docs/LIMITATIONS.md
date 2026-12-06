@@ -73,7 +73,7 @@ See technical-debt.md for the consolidation backlog.
 
 ## v0.8.0 feature branch
 
-- Profile and memory code runs in isolated tests and through a local terminal candidate. The installed assistant continues to run v0.7.0.
+- Profile and memory code runs in isolated tests, with a local terminal and an opt-in LCD candidate. Physical touch, interactive administrator login and provisioning still require validation. The installed assistant continues to run v0.7.0.
 - Private conversational context is disabled. Current OVOS and TTS paths include shared events and audio caching, and the authorization boundary must be verified before private content traverses them.
 - Retention excludes expired history from reads and purges it on history writes or on retention changes. There is no timer-based deletion during inactivity. Logical deletion and SQLite secure deletion do not remove independent backups, lower-level storage copies or previous logs.
 - Speaker identification remains gated by the reference-hardware comparison. No operational recognition metrics are available.

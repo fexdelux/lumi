@@ -63,6 +63,15 @@ MIGRATIONS = (
         )""",
         "CREATE INDEX grants_member ON memory_grants(member_id, memory_id)",
     ),
+    (
+        """CREATE TABLE enrollment (
+            singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+            digest BLOB NOT NULL,
+            name TEXT NOT NULL CHECK(length(name) BETWEEN 1 AND 48),
+            expires_at INTEGER NOT NULL,
+            attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts BETWEEN 0 AND 5)
+        )""",
+    ),
 )
 
 
