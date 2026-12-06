@@ -42,9 +42,23 @@ WSL verification: 7 focused provider tests and 11 existing STT tests passed. Ful
 
 Manual acceptance on the Pi succeeded after correcting the microphone and playback selections. The journal records completed STT at 09:35:48 and successful Piper playback with return to idle at 09:35:55. The maintainer explicitly accepted WW-04. Next implementation milestone: WW-05, the VAD wake detector.
 
+## WW-05 — VAD wake detector
+
+Implemented, synchronized to the Pi, and accepted by the maintainer after the manual probe. The detector uses the WW-04 provider, existing 20 ms VAD frames and pre-roll, an exact completed-segment match against the configured alias (default `lume`), 300 ms trailing silence, and a 3 s segment limit including pre-roll. It re-arms after the VAD boundary and supports cancellation. The standalone probe uses bounded inference and audio lock ownership and does not publish events or retain microphone audio. Installed services do not invoke the detector in this milestone.
+
+Verification: 9 focused detector tests passed in WSL; 179 tests passed on the Pi. A 2 s native microphone probe opened and closed successfully with zero detections. A native Vosk smoke test detected synthetic Brazilian Portuguese “Lumi” as `lume` and rejected synthetic “bom dia”; several synthetic variants of “lume” yielded no detections. These observations do not measure live accuracy or latency.
+
+Manual acceptance command from the notebook:
+
+```bash
+ssh lumi 'cd /home/lumi_admin/lumi && PYTHONPATH=. "$HOME/.venvs/lumi-stt/bin/python" scripts/lumi-wake-word-probe.py --seconds 25'
+```
+
+Wait for the listening prompt, say “Lumi” in isolation, pause, say “bom dia”, pause, then repeat “Lumi”. Check for two activations total. Avoid touchscreen capture during the probe because it shares the audio lock. Next implementation milestone: WW-06, integration with MessageBus/STT.
+
 ## Subsequent work
 
-WW-05 VAD wake detector; WW-06 MessageBus/STT integration; WW-07 ownership and concurrency; WW-08 beep; WW-09 LCD; WW-10 touchscreen config; WW-11 provisioning; WW-12 controlled benchmark; WW-13 offline validation; WW-14 release. Coordinate microphone release before STT/TTS/diagnostics; do not hold audio or inference locks indefinitely. Resolve necessary request correlation issues in the relevant scoped task.
+WW-06 MessageBus/STT integration; WW-07 ownership and concurrency; WW-08 beep; WW-09 LCD; WW-10 touchscreen config; WW-11 provisioning; WW-12 controlled benchmark; WW-13 offline validation; WW-14 release. Coordinate microphone release before STT/TTS/diagnostics; do not hold audio or inference locks indefinitely. Resolve necessary request correlation issues in the relevant scoped task.
 
 ## Pending validation
 

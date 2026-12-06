@@ -131,3 +131,25 @@ Mandatory engineering journal for all development agents. Read at task start; ap
 - Status: maintainer accepted WW-04 after correcting audio input and output selections and repeating touchscreen push-to-talk on the Pi.
 - Verification: the Pi journal shows completed STT at 09:35:48 and successful cached Piper playback followed by idle at 09:35:55. The earlier full Pi suite passed 170 tests and the native Vosk smoke test passed on the same WW-04 runtime files. No further code changes were needed for acceptance.
 - Delivery: commit and push the accepted WW-04 changes to feature/wake-word under the approved workflow. Next milestone: WW-05 VAD wake detector.
+
+## 2026-12-06 — WW-05 — Detector implementation started
+
+- Status: maintainer authorized WW-05.
+- Baseline: notebook clean at 15e7900. Pi still has the accepted WW-04 files in its working tree on e769002.
+- Scope: implement a frame-fed Vosk wake detector using the existing provider and VAD with pre-roll, plus a bounded manual probe. MessageBus/STT integration remains WW-06; the probe uses the existing audio lock and keeps audio in memory.
+- Verification pending.
+
+## 2026-12-06 — WW-05 — Detector implemented and synchronized
+
+- Status: implemented and synchronized to the Pi with maintainer authorization. Manual acceptance pending.
+- Scope and decisions: stt/wake_word.py reuses the existing acoustic provider/VAD, matches complete segments, uses 300 ms trailing silence and rejects segments over 3 s including pre-roll. A standalone bounded probe exercises the same code under existing inference and audio locks. WW-06 owns MessageBus integration. No service restart was needed because installed entry points do not yet invoke the detector.
+- Files: stt/wake_word.py, scripts/lumi-wake-word-probe.py, tests/test_wake_word.py, docs/CURRENT-STATE.md and this journal.
+- Verification: `python3 -m unittest discover -s tests -p test_wake_word.py` and `-p test_vosk_model.py` passed 9 and 7 tests in WSL. The standard Pi regression command passed 179 tests in 2.107 s. The probe with `--seconds 2` completed native ALSA capture with zero detections. Native Vosk smoke testing used eSpeak NG generated PCM in memory: synthetic pt-BR “Lumi” matched `lume`, while “bom dia” and several synthetic “lume” variants did not activate. No live accuracy measurements.
+- Revision: notebook baseline 15e7900. Pi HEAD e769002 with WW-04 runtime files checked byte-for-byte against the notebook and WW-05 files overlaid. No unrelated Pi files were overwritten.
+- Next action: maintainer performs the 25 s manual probe, confirms wake-word and negative phrase behavior, and provides acceptance before commit and push.
+
+## 2026-12-06 — WW-05 — Manual acceptance
+
+- Status: the maintainer reported a successful manual probe and explicitly accepted WW-05. No activation count was reported.
+- Verification: verified the Pi copies of the detector, probe and tests against the notebook by rsync checksum. The previous Pi suite passed 179 tests on those runtime files. No code changes after acceptance.
+- Delivery: commit and push the accepted WW-05 changes to feature/wake-word. Next milestone: WW-06 MessageBus/STT integration.
