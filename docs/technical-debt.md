@@ -84,8 +84,40 @@ As melhorias serão realizadas em uma sprint específica.
 - Validar efetividade do bloqueio externo.
 - Homologar boot fisicamente desconectado.
 
+## TD-007 - Splash de inicialização no boot do Linux
+
+- Identificado em: 06/12/2026
+- Componente: Boot / LCD SPI / lumi-config
+- Status: Backlog
+- Consolidação: v1.0.0
+- Objetivo: apresentar a identidade visual oficial LUMI Genesis durante o boot do Linux, antes da inicialização da aplicação.
+
+- [ ] Avaliar disponibilidade do framebuffer SPI ILI9486 (/dev/fb1) durante o boot e carregamento antecipado dos drivers/overlay.
+- [ ] Avaliar Plymouth com suporte ao framebuffer SPI ou alternativa leve via initramfs/serviço systemd inicial.
+- [ ] Preparar a logo oficial para 480x320 RGB565, preservando proporções.
+- [ ] Garantir transição da splash para a interface principal sem concorrência no framebuffer.
+- [ ] Preservar mensagens de diagnóstico e recuperação em caso de falha.
+- [ ] Provisionar de forma idempotente no lumi-config, sem X11/Wayland.
+- [ ] Homologar boot frio, reinicialização, boot offline e impacto no tempo de inicialização e memória.
+
+## TD-008 - Splash de desligamento
+
+- Identificado em: 06/12/2026
+- Componente: Shutdown / LCD SPI / systemd / lumi-config
+- Status: Backlog
+- Consolidação: v1.0.0
+- Objetivo: apresentar a identidade visual oficial e indicar que a LUMI está desligando ou reiniciando.
+
+- [ ] Exibir splash de desligamento/reinicialização tanto pelo LCD quanto por comandos normais do sistema.
+- [ ] Coordenar a transferência de controle do framebuffer entre a interface e o mecanismo de shutdown.
+- [ ] Definir ordenação systemd para exibir a imagem enquanto o driver LCD permanece disponível.
+- [ ] Preservar encerramento seguro dos serviços e persistência dos dados, sem atrasos artificiais ou bloqueio do shutdown.
+- [ ] Avaliar indicação de conclusão e comportamento do backlight, sem prometer detecção de corte físico de energia.
+- [ ] Provisionar de forma idempotente no lumi-config.
+- [ ] Homologar desligamento, reinicialização e comportamento em caso de falha.
+
 ## Consolidação
 
-TD-001 a TD-006 serão revisadas antes da v1.0.0.
+TD-001 a TD-008 serão revisadas antes da v1.0.0.
 A v0.6.0 é uma versão funcional de desenvolvimento,
 não uma declaração de estabilidade para produção.
