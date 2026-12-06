@@ -102,6 +102,12 @@ Local speech configuration:
 - [Benchmarks](docs/BENCHMARKS.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Known limitations](docs/LIMITATIONS.md)
+- [Agent instructions](AGENTS.md)
+- [Project context](docs/PROJECT-CONTEXT.md)
+- [Current development state](docs/CURRENT-STATE.md)
+- [Continuous project memory](docs/PROJECT-MEMORY.md)
+- [Development workflow](docs/DEVELOPMENT.md)
+- [Wake word decisions](docs/WAKE-WORD.md)
 
 ## Validation status
 

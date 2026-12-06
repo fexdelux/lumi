@@ -74,6 +74,8 @@ As melhorias serão realizadas em uma sprint específica.
 ## TD-005 - Alimentação elétrica
 
 - Histórico de subtensão e throttling: 0x50000.
+- Status: adiado até a consolidação da v1.0.0 por decisão do mantenedor (2026-12-06).
+- O indicador histórico não bloqueia as etapas atuais; novas falhas reais devem ser reportadas.
 - Validar fonte, cabo e estabilidade sob carga.
 
 ## TD-006 - Isolamento de rede

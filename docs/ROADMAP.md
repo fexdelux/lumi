@@ -21,7 +21,7 @@
 ## 0.7.0 - Wake Word
 
 - Local wake word detection.
-- Activation phrase: Ola, Lumi!
+- Activation word: Lumi (initial Vosk alias: lume).
 - Listening lifecycle management.
 
 ## 0.8.0 - Memory and Context
@@ -59,7 +59,7 @@
 - Long-duration stability testing.
 - Fully disconnected offline boot.
 - Clean installation on separate storage.
-- Power supply replacement and validation.
+- Power supply replacement and validation (TD-005 deferred until v1.0.0).
 - Physical concurrent ALSA validation.
 
 
@@ -68,8 +68,8 @@
 | Version | Milestone | Status |
 |---|---|---|
 | v0.5.0 | Text-to-Speech | Released |
-| v0.6.0 | Speech-to-Text | Release candidate validated |
-| v0.7.0 | Wake Word: Olá, Lumi! | Next |
+| v0.6.0 | Speech-to-Text | Released (development milestone) |
+| v0.7.0 | Wake Word: Lumi | Next |
 | v0.8.0 | Memory & Context | Planned |
 | v0.9.0 | Agent Harness & MCP | Planned |
 | v1.0.0 | Genesis integrated stability | Planned |

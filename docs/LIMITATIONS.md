@@ -14,7 +14,7 @@ Historical and intermittent undervoltage and
 throttling have been observed.
 
 Power supply replacement and validation remain
-pending.
+pending; historical TD-005 investigation is deferred until v1.0.0.
 
 ## Runtime
 
@@ -27,7 +27,7 @@ Concurrent ALSA operation has not been fully
 validated on physical hardware.
 
 Multiple CLI sessions may receive unrelated speak
-events because request correlation is pending.
+events because complete request isolation remains pending.
 
 ## OpenVoiceOS
 
@@ -44,7 +44,6 @@ timeout remain known issues.
 
 ## Features not implemented
 
-- Speech-to-Text.
 - Wake word.
 - Persistent conversational memory.
 - Agent Harness and MCP.

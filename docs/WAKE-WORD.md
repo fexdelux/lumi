@@ -26,13 +26,13 @@ Ativacao da assistente pela palavra "Lumi".
 - Falsas ativacoes: menos de uma por dia.
 - Swap em disco: zero.
 
-## Candidatos
+## Candidatos historicos
 
 1. Vosk com gramatica restrita.
 2. openWakeWord com modelo personalizado.
 3. microWakeWord.
 
-A escolha depende de benchmarks no hardware real.
+A escolha final consta na ADR-WW-003.
 As metas ainda nao foram homologadas.
 
 ## Restricoes
@@ -63,6 +63,8 @@ durante a operacao da assistente.
 
 ### ADR-WW-001
 
+Status: Superseded (historical)
+
 Motor selecionado provisoriamente: microWakeWord.
 
 Vosk permanece como motor STT sob demanda.
@@ -77,7 +79,7 @@ Nao representam uma comparacao controlada de precisao.
 
 ## ADR-WW-002 - Motor oficial
 
-Status: Accepted
+Status: Superseded by ADR-WW-003
 
 microWakeWord is the default wake word engine
 for LUMI Genesis v0.7.0.
@@ -99,3 +101,36 @@ candidate due to resource consumption.
 Experimental benchmarks remain in the repository.
 
 Custom Lumi model validation is pending.
+
+## ADR-WW-003 - Vosk shared runtime
+
+Status: Accepted (2026-12-06, maintainer decision)
+
+Vosk 0.3.45 is the selected engine for STT and wake word in v0.7.0.
+Use existing Python 3.12.16 STT environment and vosk-model-small-pt-0.3.
+No additional runtime dependency or per-name neural training is required
+for supported vocabulary. Default name: Lumi; initial phonetic alias: lume.
+Validate configured grammar against model vocabulary; unknown names cannot
+be assumed to work. A homophone can cause false activation.
+
+Use one explicitly owned acoustic Model, independent recognizers with
+open/restricted grammar, VAD with pre-roll, and coordinated capture
+ownership. Suspend wake detection during STT, inference, TTS and audio
+diagnostics. Preserve manual activation and privacy. Implementation pending.
+
+Rationale: existing validated installation, simple deployment and user
+customization. openWakeWord rejected for resource use; microWakeWord
+rejected for custom training complexity despite favorable resource results;
+PocketSphinx not pursued after ARM64 Python 3.12 wheel installation failed.
+Preserve prior benchmarks and experimental constraints as historical only;
+do not install their dependencies in production.
+
+Physical initialization test: 5.446 s load, RSS/HWM 129820 KiB, PSS
+123772 KiB, process swap 0 KiB. One Model and two KaldiRecognizer instances.
+Vocabulary: lumi=-1, lume=7466, luna=7478, [unk]=99090.
+This does not establish incremental RAM, live accuracy, CPU or latency.
+Original performance targets remain goals, not measured guarantees.
+TD-005 historical undervoltage investigation deferred until v1.0.0.
+
+Next: WW-04 shared model provider. See [current state](CURRENT-STATE.md)
+and [continuous memory](PROJECT-MEMORY.md).
