@@ -110,11 +110,11 @@ Manual test: enable wake from the STT settings, return home and verify the hint 
 
 ## WW-11 — Wake provisioning
 
-Implemented in the separate `lumi-config` repository on local branch `feature/ww-11-wake-provisioning`, based on a51197b. The example manifest pins the accepted LUMI candidate 1c61112. The STT installer retains the verified Vosk environment and model, verifies both wake grammars, and atomically seeds disabled-by-default preferences only when absent. The existing services step enables the existing listening unit, which reads the saved preference at startup. No unit, package pin, or release version changed.
+Manually accepted by the maintainer and published in the separate `lumi-config` repository on `feature/ww-11-wake-provisioning` at 5f6a98d, based on a51197b. The example manifest pins the accepted LUMI candidate 1c61112. The STT installer retains the verified Vosk environment and model, verifies both wake grammars, and atomically seeds disabled-by-default preferences only when absent. The existing services step enables the existing listening unit, which reads the saved preference at startup. No unit, package pin, or release version changed.
 
 The provisioning candidate was staged on the Pi at `/home/lumi_admin/lumi-config-ww11`. Its smoke suite passed on WSL and Pi. An isolated Pi test with the real Vosk environment/model created mode-0600 defaults and preserved a saved fixture byte-for-byte on re-run. The active Pi's configuration checksum stayed unchanged. The existing enabled service restarted and restored its saved enabled mode with alias `lume`; a new ALSA capture process was observed.
 
-Manual acceptance: the maintainer can say “Lumi” directly at the Pi and verify the saved mode arms without the CLI after the service restart. Full installer application and a clean install on separate media remain unverified. The active Pi reports `throttled=0x50000`, so the installer preflight was preserved and the full installer was not applied to this Pi. Next milestone after acceptance: WW-12 controlled benchmark.
+Manual acceptance is recorded. The offline boot also restored the saved wake preference and completed a voice interaction. Full installer application and a clean install on separate media remain unverified. The active Pi reports `throttled=0x50000`, so the installer preflight was preserved and the full installer was not applied to this Pi. Next milestone after acceptance: WW-12 controlled benchmark.
 
 ## WW-12 — Controlled benchmark
 
@@ -134,14 +134,14 @@ Manual test: keep the saved wake preference enabled. With no Ethernet link and W
 |---|---|
 | WW-01–WW-03 | Historical engine evaluations and superseded ADRs are recorded. The maintainer accepted ADR-WW-003 and shared-model feasibility was demonstrated. Separate WW-01/WW-02 acceptance records were not found. |
 | WW-04–WW-10 | Explicit maintainer acceptance recorded for each milestone. The later icon-only microphone adjustment is awaiting physical acceptance. |
-| WW-11 | Native Vosk verification and provisioning smoke passed. Existing configuration was preserved in the isolated trial. Formal acceptance and the final release SHA pin remain open. |
+| WW-11 | Native Vosk verification and provisioning smoke passed. Existing configuration was preserved in the isolated trial. The maintainer accepted WW-11 and its branch was published at 5f6a98d. The final release SHA pin remains open. |
 | WW-12 | Controlled benchmark done. RAM exceeded 50 MiB (76.01 MiB additional PSS), with one synthetic false activation. Live accuracy, live latency and daily false activation rate are unresolved. |
 | WW-13 | Loopback policy probe and the local response flow passed. The maintainer accepted the network screen. Pi journal verified wake, STT, Ollama and TTS while Wi-Fi was off. The later boot began with Wi-Fi disabled and completed a full wake/STT/Ollama/TTS interaction before reconnection. WW-13 accepted. |
 | WW-14 | Release notes and preflight are ready. Version bump, pending commits, merge, tag and publication are held for acceptance. |
 
 Candidate checks: 201 tests passed on the Pi in 3.083 s. Checksums matched all 29 changed runtime, test and benchmark files between the Pi and notebook. The provisioning smoke passed on WSL and Pi, and the native checker built both grammars. The local installer pins the published WW-10 commit 1c61112, with the expected STT constraints checksum and LCD driver ref. The remote installer branch still pins the older 0.6.0 candidate 1685b83.
 
-Remote refs: LUMI feature/wake-word at 0180839 and main at 45a1348; no v0.7.0 tag. The local LUMI candidate has working-tree changes. lumi-config feature/provisioning-baseline is published at a51197b and main at c71acb3; the WW-11 changes are local. The targeted scan of candidate files and reachable history returned no matches for credential patterns, the disclosed development value, private IPv4 literals or temporary/audio/model file names.
+Remote refs: LUMI feature/wake-word at 8de5c3f and main at 45a1348; no v0.7.0 tag. The LUMI candidate commit 804ede2 remains local. lumi-config publishes WW-11 at 5f6a98d on feature/ww-11-wake-provisioning; its provisioning baseline remains at a51197b and main at c71acb3. The targeted scan of candidate files and reachable history returned no matches for credential patterns, the disclosed development value, private IPv4 literals or temporary/audio/model file names.
 
 ## Pending validation
 

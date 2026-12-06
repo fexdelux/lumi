@@ -19,7 +19,7 @@
 
 ### Release verification still open
 
-- Accept the updated physical LCD controls and the provisioning candidate.
+- Accept the updated physical LCD controls and align the published provisioning branch with the final LUMI release commit.
 - Review the controlled Pi benchmark. Continuous wake used about 4% of one core and 76.01 MiB of additional main-process PSS with zero disk swap during sampling. Live speech metrics remain open.
 
 See [benchmarks](docs/BENCHMARKS.md) and [current state](docs/CURRENT-STATE.md) for recorded results.

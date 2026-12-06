@@ -380,3 +380,9 @@ Mandatory engineering journal for all development agents. Read at task start; ap
 - Status: maintainer explicitly asked to commit the current LUMI changes and pull upstream to unblock a local README merge. This commit preserves the candidate and validation work; release approval remains a separate decision.
 - Baseline: local feature/wake-word at 0180839, upstream at 8de5c3f. The two upstream commits add and resize the approved logo. The local README changes document the development candidate under Current version.
 - Verification: git diff --check passed. The latest recorded Pi regression remains 205 tests because upstream changes are limited to the README and logo. Replay the local commit over upstream and verify both edits are present.
+
+## 2026-12-06 — WW-11 — Acceptance and provisioning publication
+
+- Status: maintainer explicitly confirmed testing and acceptance and authorized publication. Published the lumi-config branch feature/ww-11-wake-provisioning at 5f6a98d. Its candidate pin is the published WW-10 LUMI commit 1c61112; the final v0.7.0 pin remains a release task.
+- Verification: `bash tests/smoke.sh` passed again on WSL, including three seeding tests. The prior Pi native checker and isolated configuration preservation checks passed, and the disconnected boot demonstrated recovery of the saved wake preference. Clean install on separate media remains unverified.
+- Files: lumi-config provisioning implementation and validation documentation, plus LUMI CURRENT-STATE.md, CHANGELOG.md and this journal. LUMI release refs remain unchanged.
