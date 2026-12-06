@@ -301,8 +301,8 @@ class UIController:
 
             if self.wake_label and enabled:
                 canvas.text(
-                    (360, 31), f"Diga {self.wake_label}",
-                    font=font(13, True), fill="#61e0bd", anchor="mm"
+                    (24, 51), f"Diga {self.wake_label}",
+                    font=font(14, True), fill="#61e0bd", anchor="lm"
                 )
 
             return image

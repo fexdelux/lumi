@@ -260,3 +260,34 @@ Mandatory engineering journal for all development agents. Read at task start; ap
 - Status: maintainer reported expected touchscreen and wake behavior and explicitly accepted WW-10.
 - Evidence: the Pi journal showed live mode changes, successful wake-triggered STT and manual STT. The prior Pi suite passed 201 tests; no runtime changes were needed for acceptance.
 - Delivery: commit and push the accepted changes before starting WW-11 provisioning.
+
+## 2026-12-06 — WW-11 — Provisioning started
+
+- Status: maintainer authorized WW-11 after accepting WW-10, published at 1c61112.
+- Baselines: LUMI feature/wake-word at 1c61112. Found the alpha.8 STT installer in the separate lumi-config repository at a51197b (origin/feature/provisioning-baseline), not in its main branch.
+- Scope: pin the accepted LUMI candidate, reuse the existing Vosk and listening unit, verify both wake grammars, and preserve local preferences and the power/installation safeguards. Test provisioning without applying it over the active Pi.
+
+## 2026-12-06 — WW-11 — Provisioning candidate staged
+
+- Status: implemented in lumi-config on feature/ww-11-wake-provisioning starting at a51197b. Manual acceptance pending. Staged on the Pi in /home/lumi_admin/lumi-config-ww11 without applying the installer to its active installation.
+- Decision: pin the WW-10-accepted LUMI SHA 1c61112. Reuse the alpha.8 Vosk dependencies, model, hashes and existing listening unit. Verify native wake grammars and preserve local STT preferences; create mode-0600 defaults atomically only when absent. Preserve power preflight and deployment safeguards.
+- Files: lumi-config installers/stt.sh, manifests/versions.env.example, scripts/verify-stt-runtime.py, tests/smoke.sh, tests/test_verify_stt_runtime.py, README.md, docs/installation.md, docs/stt.md and docs/validation.md; LUMI docs/CURRENT-STATE.md and this journal.
+- Verification: LUMI STT constraints SHA-256 matches the pinned artifact manifest. The initial lumi-config smoke was blocked by a stale step-order assertion from before STT was added; updated the assertion. `bash tests/smoke.sh` passed on WSL and Pi, including three atomic-seeding tests. A native Pi fixture run of verify-stt-runtime.py --seed-config created disabled Lumi defaults and retained enabled Luna fixture bytes on replay. The live STT configuration checksum remained identical.
+- Hardware evidence: systemctl reported the existing listening unit enabled/active. After authorized restart it restored saved wake enabled with alias lume, PID 35661 had an arecord child and the USB capture device resolved. A previous ALSA error was present before restart; the new process opened capture. vcgencmd returned throttled=0x50000; no full installation was attempted. Clean-media validation remains pending.
+- Next action: maintainer verifies hands-free activation and spoken response after restart without the CLI, then accepts before commit/push. WW-12 follows.
+
+## 2026-12-06 — WW-09-LCD — Home wake hint position
+
+- Status: maintainer authorized a targeted home-screen layout adjustment while WW-11 acceptance remains pending.
+- Scope: align the existing wake-ready hint below the LUMI title on the 480×320 home screen. Preserve the readiness condition, selected name and touch controls. Notebook baseline 1c61112; the Pi copy of ui/controller.py matched before synchronization.
+
+## 2026-12-06 — WW-09-LCD — Home layout deployed
+
+- Changed ui/controller.py to anchor the wake hint at (24, 51), below the LUMI title. Existing wake readiness and STT gating remain in effect.
+- Verification: 23 navigation/wake display tests passed on the Pi. A render comparison confined the changed pixels to (25, 45, 102, 59) and found no hint when STT was disabled. Synchronized the layout and restarted only lumi-display.service.
+- Next action: maintainer confirms the physical screen layout. WW-11 retains its separate manual acceptance.
+
+## 2026-12-06 — WW-09-LCD — Visual acceptance
+
+- Status: maintainer confirmed the repositioned home-screen wake prompt is visible and accepted the layout.
+- Delivery: commit and push the accepted LCD adjustment. WW-11 remains pending its own acceptance.

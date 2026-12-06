@@ -94,7 +94,7 @@ Repeat the WW-07 manual command with `--wake-on`, say “Lumi” when prompted, 
 
 ## WW-09 — LCD wake status
 
-Implemented, synchronized and manually accepted on the Pi. The home screen shows “Diga Lumi” while wake capture is ready and hides it when paused or disabled. The indicator expires if readiness stops arriving. A detected wake adopts its request ID into the existing LCD interaction lifecycle and displays “LUMI ATIVADA” before the normal listening, processing and speaking screens. Active touchscreen requests retain ownership. Wake configuration remains WW-10.
+Implemented, synchronized and manually accepted on the Pi. The home screen shows “Diga Lumi” while wake capture is ready and hides it when paused or disabled. The indicator expires if readiness stops arriving. A detected wake adopts its request ID into the existing LCD interaction lifecycle and displays “LUMI ATIVADA” before the normal listening, processing and speaking screens. Active touchscreen requests retain ownership. The wake-ready hint is now aligned below the LUMI wordmark per maintainer request. The update was synchronized, Display restarted and the maintainer accepted the physical screen layout.
 
 The Pi regression suite passed 195 tests in 2.808 s. Listening and Display restarted and stayed active. A synthetic MessageBus smoke test on the real LCD service produced the journal sequence `ativado → escutando → processando → falando → aguardando`. It included unrelated STT and TTS events to check that they did not interrupt the sequence. The synthetic smoke test left a TTS speaking state that initially blocked live wake readiness. The missing idle event was sent, and the correlated wake-ready event was confirmed on the Pi. The maintainer accepted the visual/manual test. The Pi journal recorded live activation, listening, processing, speaking and return to idle.
 
@@ -108,9 +108,17 @@ Verification: 201 Pi regression tests passed in 3.108 s. Listening and Display r
 
 Manual test: enable wake from the STT settings, return home and verify the hint and a voice interaction. Select the alternate name, verify the new hint and try the alternate name. Disable wake, check that the hint clears, and confirm touchscreen push-to-talk. Startup persistence can be checked by leaving the preferred mode enabled and restarting only the listening service. Next implementation milestone: WW-11, provisioning.
 
+## WW-11 — Wake provisioning
+
+Implemented in the separate `lumi-config` repository on local branch `feature/ww-11-wake-provisioning`, based on a51197b. The example manifest pins the accepted LUMI candidate 1c61112. The STT installer retains the verified Vosk environment and model, verifies both wake grammars, and atomically seeds disabled-by-default preferences only when absent. The existing services step enables the existing listening unit, which reads the saved preference at startup. No unit, package pin, or release version changed.
+
+The provisioning candidate was staged on the Pi at `/home/lumi_admin/lumi-config-ww11`. Its smoke suite passed on WSL and Pi. An isolated Pi test with the real Vosk environment/model created mode-0600 defaults and preserved a saved fixture byte-for-byte on re-run. The active Pi's configuration checksum stayed unchanged. The existing enabled service restarted and restored its saved enabled mode with alias `lume`; a new ALSA capture process was observed.
+
+Manual acceptance: the maintainer can say “Lumi” directly at the Pi and verify the saved mode arms without the CLI after the service restart. Full installer application and a clean install on separate media remain unverified. The active Pi reports `throttled=0x50000`, so the installer preflight was preserved and the full installer was not applied to this Pi. Next milestone after acceptance: WW-12 controlled benchmark.
+
 ## Subsequent work
 
-WW-11 provisioning; WW-12 controlled benchmark; WW-13 offline validation; WW-14 release. Coordinate microphone release before STT/TTS/diagnostics; do not hold audio or inference locks indefinitely. Resolve necessary request correlation issues in the relevant scoped task.
+WW-12 controlled benchmark; WW-13 offline validation; WW-14 release. Coordinate microphone release before STT/TTS/diagnostics; do not hold audio or inference locks indefinitely. Resolve necessary request correlation issues in the relevant scoped task.
 
 ## Pending validation
 
