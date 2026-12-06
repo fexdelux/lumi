@@ -128,7 +128,7 @@ Manual test: keep the saved wake preference enabled. With no Ethernet link and W
 
 ## WW-14 — Release audit
 
-**Development milestone approved for publication.** The final authorization follows the offline retest and the disclosed benchmark results. Separate WW-01/WW-02 acceptance records remain unavailable; the accepted ADR-WW-003 governs the implementation.
+**Development milestone published.** [GitHub Release v0.7.0](https://github.com/fexdelux/lumi/releases/tag/v0.7.0) targets application commit 9177448. The aligned lumi-config commit is 7207690. The final authorization follows the offline retest and the disclosed benchmark results. Separate WW-01/WW-02 acceptance records remain unavailable; the accepted ADR-WW-003 governs the implementation.
 
 | Scope | Verification |
 |---|---|

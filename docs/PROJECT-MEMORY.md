@@ -398,3 +398,10 @@ Mandatory engineering journal for all development agents. Read at task start; ap
 - Status: maintainer authorized closing v0.7.0 after the WW-11 acceptance, verified offline boot and prior disclosure of memory and live performance limits. Publish as a development milestone.
 - Verification: final Pi regression passed 205 tests in 3.295 s. Earlier audits verified the two wake grammars, provisioning smoke tests, controlled benchmark and disconnected wake-to-TTS operation. No new runtime implementation in the version bump.
 - Delivery: advance VERSION, align lumi-config to the exact application commit, fast-forward main without overwriting remote history, and publish the annotated v0.7.0 tag and GitHub Release. Preserve future roadmap milestones and the TD-005 deferral.
+
+## 2026-12-06 — WW-14 — Release published
+
+- Status: GitHub Release v0.7.0 published as a development pre-release. GitHub reports isDraft=false and isPrerelease=true.
+- Delivery: fast-forwarded application main and published the annotated tag atomically. Both resolve to LUMI commit 91774485b47742b592bcaa33853872dc69e7ade1. The published lumi-config branch pins that SHA at commit 7207690bcf8aee38fdecbf8505243845bf0efd8c.
+- Evidence: 205 Pi tests in 3.295 s, successful physically disconnected boot and voice response, and passing lumi-config smoke and pinned checksum verification. Known benchmark limitations, separate-media clean installation and the TD-005 deferral remain documented.
+- Next roadmap milestone: v0.8.0 Memory & Context.
