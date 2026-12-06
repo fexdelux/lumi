@@ -31,22 +31,24 @@ def _valid_password(password):
 
 
 class Profiles:
-    def __init__(self, storage, clock=time):
+    def __init__(self, storage, clock=time, *, authorize_admin=None):
         self.storage = storage
         self.clock = clock
+        self.authorize_admin = authorize_admin
 
-    @staticmethod
-    def _require_administrator():
+    def _require_administrator(self):
         # A root caller can perform OS-authorized management. Private memory
         # queries deliberately use a different authorization entry point.
+        if self.authorize_admin is not None:
+            if self.authorize_admin():
+                return
+            raise PermissionError("local OS authorization failed")
         if os.getuid() != 0 or os.geteuid() != 0:
             raise PermissionError("profile management requires local OS administrator")
 
     def create(self, name, password):
         self._require_administrator()
-        name = name.strip()
-        if not 1 <= len(name) <= 48 or not name.isprintable():
-            raise ValueError("invalid profile name")
+        name = self._validate_name(name)
         if not _valid_password(password):
             raise ValueError("password must contain 8 to 128 characters")
         profile = str(uuid4())
@@ -108,3 +110,28 @@ class Profiles:
         with self.storage.transaction(write=True) as db:
             db.execute("UPDATE profiles SET generation=generation+1 WHERE id=?", (profile,))
             db.execute("DELETE FROM sessions WHERE profile_id=?", (profile,))
+
+    @staticmethod
+    def _validate_name(name):
+        name = name.strip()
+        if not 1 <= len(name) <= 48 or not name.isprintable():
+            raise ValueError("invalid profile name")
+        return name
+
+    def list_for_administration(self):
+        self._require_administrator()
+        with self.storage.transaction() as db:
+            return [tuple(row) for row in db.execute("SELECT id, name FROM profiles ORDER BY name, id")]
+
+    def rename(self, profile, name):
+        self._require_administrator()
+        with self.storage.transaction(write=True) as db:
+            return db.execute("UPDATE profiles SET name=? WHERE id=?",
+                              (self._validate_name(name), profile)).rowcount == 1
+
+    def delete(self, profile, *, confirmation):
+        self._require_administrator()
+        if not profile or confirmation != profile:
+            raise ValueError("profile deletion requires explicit confirmation")
+        with self.storage.transaction(write=True) as db:
+            return db.execute("DELETE FROM profiles WHERE id=?", (profile,)).rowcount == 1

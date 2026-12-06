@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Manage local LUMI profiles and a profile's private memory from a terminal."""
+import argparse
+from getpass import getpass
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from lumi_memory.history import History
+from lumi_memory.memory import Memories
+from lumi_memory.profiles import Profiles
+from lumi_memory.storage import Storage
+
+
+CHANNEL = "terminal"
+
+
+def authorize_admin():
+    """Authenticate through the OS while keeping SQLite under the service UID."""
+    return (
+        sys.stdin.isatty()
+        and subprocess.run(["/usr/bin/sudo", "-k", "-v"], check=False).returncode == 0
+    )
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--database", required=True, type=Path,
+                        help="path outside the repository in a private directory")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("profiles")
+    commands.add_parser("create").add_argument("name")
+    rename = commands.add_parser("rename")
+    rename.add_argument("profile")
+    rename.add_argument("name")
+    commands.add_parser("delete-profile").add_argument("profile")
+    commands.add_parser("revoke").add_argument("profile")
+    commands.add_parser("list-memory").add_argument("profile")
+    commands.add_parser("select").add_argument("profile")
+    delete = commands.add_parser("delete-memory")
+    delete.add_argument("profile")
+    delete.add_argument("record")
+    save = commands.add_parser("save-memory")
+    save.add_argument("profile")
+    save.add_argument("category", choices=("fact", "preference"))
+    save.add_argument("name")
+    membership = commands.add_parser("household")
+    membership.add_argument("profile")
+    membership.add_argument("action", choices=("join", "leave"))
+    share = commands.add_parser("share-memory")
+    share.add_argument("profile")
+    share.add_argument("record")
+    share.add_argument("recipient")
+    share.add_argument("action", choices=("grant", "revoke"))
+    commands.add_parser("list-history").add_argument("profile")
+    history_delete = commands.add_parser("delete-history")
+    history_delete.add_argument("profile")
+    history_delete.add_argument("conversation", help="conversation ID or all")
+    retention = commands.add_parser("history-retention")
+    retention.add_argument("profile")
+    retention.add_argument("days", type=int)
+    return parser.parse_args()
+
+
+def private_command(args, profiles):
+    session = profiles.authenticate(args.profile, getpass("Senha do perfil: "), CHANNEL)
+    if session is None:
+        raise PermissionError("perfil ou senha inválidos")
+    memories = Memories(profiles)
+    history = History(profiles)
+    try:
+        if args.command == "select":
+            print("Perfil autorizado para esta operação local.")
+        elif args.command == "list-memory":
+            for record in memories.retrieve(session, channel=CHANNEL):
+                print(json.dumps(record.__dict__, ensure_ascii=True))
+        elif args.command == "delete-memory":
+            if input("Digite o ID da memória para confirmar: ") != args.record:
+                raise ValueError("confirmação inválida")
+            if not memories.delete(session, channel=CHANNEL, record_id=args.record):
+                return 1
+        elif args.command == "save-memory":
+            value = getpass("Conteúdo da memória (texto ou preferência em JSON): ")
+            if args.category == "preference":
+                try:
+                    value = json.loads(value)
+                except (ValueError, RecursionError):
+                    raise ValueError("preferência JSON inválida") from None
+            print(memories.save(session, channel=CHANNEL, name=args.name, value=value,
+                                category=args.category, source="entrada manual no terminal"))
+        elif args.command == "household":
+            memories.membership(session, channel=CHANNEL, enabled=args.action == "join")
+        elif args.command == "share-memory":
+            if not memories.share(session, channel=CHANNEL, record_id=args.record,
+                                  recipient=args.recipient, enabled=args.action == "grant"):
+                return 1
+        elif args.command == "list-history":
+            for conversation, started_at in history.list_conversations(session, channel=CHANNEL):
+                print(f"{conversation}\t{started_at}")
+        elif args.command == "delete-history":
+            if input("Digite o ID da conversa ou all para confirmar: ") != args.conversation:
+                raise ValueError("confirmação inválida")
+            conversation = None if args.conversation == "all" else args.conversation
+            if not history.delete(session, channel=CHANNEL, conversation=conversation):
+                return 1
+        else:
+            history.consent(session, channel=CHANNEL, days=args.days)
+    finally:
+        profiles.sign_out(session)
+    return 0
+
+
+def main():
+    args = parse_args()
+    if not sys.stdin.isatty():
+        raise PermissionError("use um terminal local interativo")
+    root = Path(__file__).resolve().parents[1]
+    database = args.database.expanduser().absolute()
+    if database.resolve().is_relative_to(root):
+        raise ValueError("o banco deve ficar fora do repositório")
+    profiles = Profiles(Storage(database), authorize_admin=authorize_admin)
+    if args.command == "profiles":
+        for profile_id, name in profiles.list_for_administration():
+            print(f"{profile_id}\t{name}")
+    elif args.command == "create":
+        password = getpass("Nova senha do perfil: ")
+        if password != getpass("Confirme a senha do perfil: "):
+            raise ValueError("senhas diferentes")
+        print(profiles.create(args.name, password))
+    elif args.command == "rename":
+        return 0 if profiles.rename(args.profile, args.name) else 1
+    elif args.command == "delete-profile":
+        confirmation = input("Digite o ID do perfil para confirmar: ")
+        return 0 if profiles.delete(args.profile, confirmation=confirmation) else 1
+    elif args.command == "revoke":
+        profiles.revoke(args.profile)
+    else:
+        return private_command(args, profiles)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (EOFError, KeyboardInterrupt, OSError, ValueError) as error:
+        print(f"lumi-user: {error}", file=sys.stderr)
+        sys.exit(1)

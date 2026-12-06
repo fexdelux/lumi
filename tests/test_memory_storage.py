@@ -119,3 +119,42 @@ class StorageTests(unittest.TestCase):
         history.consent(new_session, channel="lcd", days=0)
         with self.storage.transaction() as db:
             self.assertEqual(db.execute("SELECT count(*) FROM messages").fetchone()[0], 0)
+
+    def test_profile_delete_requires_confirmation_and_cascades(self):
+        profile = self.create("First")
+        session = self.profiles.authenticate(profile, "fixture-password", "lcd")
+        history = History(self.profiles)
+        history.consent(session, channel="lcd", days=7)
+        conversation = history.begin(session, channel="lcd")
+        history.append(session, channel="lcd", conversation=conversation,
+                       request_id=str(uuid4()), role="user", content="fixture")
+        with patch.object(self.profiles, "_require_administrator"):
+            self.assertTrue(self.profiles.rename(profile, "Renamed"))
+            self.assertEqual(self.profiles.list_for_administration(), [(profile, "Renamed")])
+            with self.assertRaises(ValueError):
+                self.profiles.delete(profile, confirmation="")
+            self.assertTrue(self.profiles.delete(profile, confirmation=profile))
+        with self.storage.transaction() as db:
+            for table in ("profiles", "sessions", "conversations", "messages"):
+                self.assertEqual(db.execute(f"SELECT count(*) FROM {table}").fetchone()[0], 0)
+
+    def test_concurrent_duplicate_and_retention(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        profile = self.create("Fixture")
+        session = self.profiles.authenticate(profile, "fixture-password", "lcd")
+        history = History(self.profiles)
+        history.consent(session, channel="lcd", days=1)
+        conversation = history.begin(session, channel="lcd")
+        message = dict(channel="lcd", conversation=conversation, request_id=str(uuid4()),
+                       role="assistant", content="fixture")
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(lambda _: history.append(session, **message), range(2)))
+        self.assertEqual(sorted(results), [False, True])
+        self.assertEqual(history.list_conversations(session, channel="lcd"), [(conversation, 1000)])
+        self.now += 86401
+        session = self.profiles.authenticate(profile, "fixture-password", "lcd")
+        self.assertEqual(history.list_conversations(session, channel="lcd"), [])
+        history.begin(session, channel="lcd")
+        with self.storage.transaction() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM messages").fetchone()[0], 0)

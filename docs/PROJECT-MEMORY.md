@@ -437,3 +437,12 @@ Mandatory engineering journal for all development agents. Read at task start; ap
 - Files: lumi_memory/storage.py, profiles.py, history.py and tests/test_memory_storage.py.
 - Verification: notebook `python3 -m unittest discover -s tests -p test_memory_storage.py` passed 7 tests. Pi ran the 205 existing tests plus the 7 isolated candidate tests against the existing v0.7.0 overlays using the documented ovos environment: 212 passed in 5.808 s. No active runtime files changed.
 - Next: scoped durable facts, household grants, bounded context and trusted profile interfaces.
+
+## 2026-12-06 — USR-03/07/09/10/12/13, MEM-07–13/18–21 — Scoped memory and local controls
+
+- Status: incremental implementation and isolated automated verification. Product integration, interactive validation and acceptance are pending.
+- Added explicit typed facts/preferences with provenance, indexed scoped retrieval, bilateral household membership and per-record grants, grant invalidation on correction, revocation, record/profile/history deletion, bounded in-memory turns and a conservative 160-byte optional context budget. No automatic extraction or model-based summary is enabled. The local terminal command separates OS-backed profile administration via sudo validation from password-authenticated private operations and requires confirmation for destructive commands.
+- Files: lumi_memory/profiles.py, history.py, memory.py, context.py, scripts/lumi-user, test_memory_storage.py, test_memory_context.py and the version documentation.
+- Verification: WSL `python3 -m unittest discover -s tests -p 'test_memory*.py'` passed 12 tests; `scripts/lumi-user --help` succeeded. Pi discovered the 205 baseline regressions with the same installed ovos interpreter and added the 12 candidate tests from a temporary isolated directory: 217 passed in 9.406 s. No interactive sudo validation or service changes.
+- Blocker for private integration: existing fallback emits response text onto shared MessageBus and the speech path caches generated audio; UUIDs do not authorize observers or replay. Display uses NoNewPrivileges; authenticated administration cannot use the CLI's sudo path from inside that service. Preserve current services until a trusted transport and enrollment flow are agreed. Retention purges on accesses that write; backups and inactive-device retention need separate treatment.
+- Next: secure local handoff and display enrollment design, paired single-model speaker feasibility, then physical acceptance and provisioning.

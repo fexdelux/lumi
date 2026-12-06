@@ -149,3 +149,9 @@ The maintainer's offline RAM reading was 701 MB. The post-reconnection snapshot 
 ## Next milestone — v0.8.0
 
 Maintainer approved expanded planning for [Memory, Context & User Identity](MEMORY-CONTEXT.md): 24 MEM, 13 USR and 18 SPK tasks. Architecture and feasibility work started. The physical SQLite probe supports the local storage decision in [ADR-MEM-001](adr/ADR-MEM-001.md). [ADR-USR-001](adr/ADR-USR-001.md) defines local authorization. Speaker feasibility is blocked at SPK-02; see [ADR-SPK-001](adr/ADR-SPK-001.md). Versioned storage, profile authorization and opt-in transactional history are under isolated validation. The reference Pi remains at e769002 with existing v0.7.0 overlays; no v0.8.0 runtime has been deployed. Harness and tools remain v0.9.0.
+
+### v0.8.0 implementation checkpoint
+
+The feature branch now includes an isolated SQLite store, authenticated channel sessions, opt-in history, scoped facts and preferences, household grants, bounded context construction and a terminal management candidate. Combined Pi tests passed (217). The running services on the Pi remain v0.7.0. See the task register in [Memory, Context & User Identity](MEMORY-CONTEXT.md).
+
+Private context has no route through the existing plaintext `speak` bus event or persistent TTS cache. Secure output transport, authorization from the LCD, an OS-approved path for LCD enrollment and the speaker viability gate remain open. No v0.8.0 version, provisioning or release change.

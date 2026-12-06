@@ -75,6 +75,33 @@ class History:
                  int(self.profiles.clock()) - days * 86400, limit),
             ).fetchall())]
 
+    def delete(self, session, *, channel, conversation=None):
+        """Delete one conversation or all history belonging to the verified profile."""
+        with self.storage.transaction(write=True) as db:
+            owner = self.profiles.principal(db, session, channel=channel)
+            if owner is None:
+                raise PermissionError("history deletion requires a verified profile")
+            if conversation is None:
+                return db.execute("DELETE FROM conversations WHERE profile_id=?", (owner,)).rowcount
+            return db.execute(
+                "DELETE FROM conversations WHERE profile_id=? AND id=?", (owner, conversation)
+            ).rowcount
+
+    def list_conversations(self, session, *, channel):
+        with self.storage.transaction() as db:
+            owner = self.profiles.principal(db, session, channel=channel)
+            days = self._retention(db, owner)
+            if not days:
+                return []
+            cutoff = int(self.profiles.clock()) - days * 86400
+            return [tuple(row) for row in db.execute(
+                """SELECT c.id, c.started_at FROM conversations c WHERE c.profile_id=?
+                   AND EXISTS (SELECT 1 FROM messages m
+                               WHERE m.conversation_id=c.id AND m.created_at>?)
+                   ORDER BY c.started_at DESC, c.id LIMIT 16""",
+                (owner, cutoff),
+            )]
+
     @staticmethod
     def _retention(db, owner):
         row = db.execute("SELECT history_days FROM profiles WHERE id=?", (owner,)).fetchone()

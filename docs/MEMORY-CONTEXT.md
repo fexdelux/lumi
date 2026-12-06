@@ -115,3 +115,7 @@ Release requires isolation and privacy tests, existing regression preservation, 
 | SPK-01 | Candidate API and license reviewed. |
 | SPK-02/03 | Inconclusive physical control; decision deferred in ADR-SPK-001. Dependent speaker implementation remains gated. |
 | USR-02/04/05/08, MEM-03–06 | Initial storage and authorization foundations tested in isolation. Profile UI, administrative entry point and voice integration are pending. |
+| USR-03/07/09/10/12/13, MEM-07–13/18–21 | Local foundations and CLI candidate. Automated evidence covers profile revocation and deletion, expiring sessions, private/shared lookup, consent, concurrent history deduplication, retention and the pre-integration byte budget. Physical CLI interaction, LCD and end-to-end privacy remain pending. |
+| MEM-14 | Optional summarization deferred until a model/context budget is measured. No derived summaries are created. |
+| MEM-15/16/17, USR-06/11 | Private voice integration and LCD activation are pending. The current fallback speaks plaintext on the shared local bus and TTS can cache the audio. The display unit uses NoNewPrivileges. These boundaries must be addressed before exposing private memory or administrative enrollment. |
+| MEM-22–24, SPK-04–18 | Physical product gates, provisioning, release and the remaining speaker work are open. |
