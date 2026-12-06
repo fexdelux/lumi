@@ -64,6 +64,8 @@
 - Clean installation on separate storage.
 - Power supply replacement and validation (TD-005 deferred until v1.0.0).
 - Physical concurrent ALSA validation.
+- Linux boot splash on SPI LCD using official LUMI Genesis branding (TD-007, v1.0.0 consolidation).
+- Shutdown/reboot splash integrated with systemd and SPI LCD lifecycle (TD-008, v1.0.0 consolidation).
 
 
 ## Genesis development milestones
