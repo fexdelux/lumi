@@ -392,3 +392,9 @@ Mandatory engineering journal for all development agents. Read at task start; ap
 - Status: maintainer authorized publishing three untracked artwork files. Published them on feature/wake-word at 000ee21. Windows download sidecars were excluded and are ignored under assets/.
 - Verification: inspected file types and dimensions, checked the staged diff, and verified the remote ref. Used an isolated worktree to publish artwork without pushing the unpublished runtime candidate. Rebased the two existing local commits onto the updated branch. No runtime changes or regression rerun.
 - Next action: retain the existing release acceptance gates.
+
+## 2026-12-06 — WW-14 — Final development release authorized
+
+- Status: maintainer authorized closing v0.7.0 after the WW-11 acceptance, verified offline boot and prior disclosure of memory and live performance limits. Publish as a development milestone.
+- Verification: final Pi regression passed 205 tests in 3.295 s. Earlier audits verified the two wake grammars, provisioning smoke tests, controlled benchmark and disconnected wake-to-TTS operation. No new runtime implementation in the version bump.
+- Delivery: advance VERSION, align lumi-config to the exact application commit, fast-forward main without overwriting remote history, and publish the annotated v0.7.0 tag and GitHub Release. Preserve future roadmap milestones and the TD-005 deferral.

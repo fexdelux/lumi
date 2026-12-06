@@ -4,8 +4,8 @@ Updated: 2026-12-06. Read with [project memory](PROJECT-MEMORY.md) and [agent in
 
 ## Release and branch
 
-- VERSION: 0.6.0; v0.6.0 STT development release published.
-- Target: v0.7.0 Wake Word, activation name "Lumi".
+- VERSION: 0.7.0 — Wake Word, classified as a development milestone.
+- Next roadmap milestone: v0.8.0 Memory & Context.
 - Active branch: feature/wake-word.
 - Last pre-governance baseline: e3782fd (microWakeWord selection, now superseded by ADR-WW-003). Use git rev-parse HEAD for actual current commit.
 - WW-04 implemented and synchronized to the Pi as working-tree changes on e769002. The full Pi suite and a native Vosk smoke test passed. The maintainer accepted WW-04 after the end-to-end touchscreen test.
@@ -94,7 +94,7 @@ Repeat the WW-07 manual command with `--wake-on`, say “Lumi” when prompted, 
 
 ## WW-09 — LCD wake status
 
-Implemented, synchronized and manually accepted on the Pi. The home screen shows “Diga Lumi” while wake capture is ready and hides it when paused or disabled. The indicator expires if readiness stops arriving. A detected wake adopts its request ID into the existing LCD interaction lifecycle and displays “LUMI ATIVADA” before the normal listening, processing and speaking screens. Active touchscreen requests retain ownership. The wake-ready hint is now aligned below the LUMI wordmark per maintainer request. The maintainer accepted the hint placement below the wordmark. A later layout update moved manual push-to-talk to an icon-only microphone button immediately left of the settings gear. That update is live on the Pi and pending manual acceptance.
+Implemented, synchronized and manually accepted on the Pi. The home screen shows “Diga Lumi” while wake capture is ready and hides it when paused or disabled. The indicator expires if readiness stops arriving. A detected wake adopts its request ID into the existing LCD interaction lifecycle and displays “LUMI ATIVADA” before the normal listening, processing and speaking screens. Active touchscreen requests retain ownership. The wake-ready hint is now aligned below the LUMI wordmark per maintainer request. The maintainer accepted the hint placement below the wordmark. A later layout update moved manual push-to-talk to an icon-only microphone button immediately left of the settings gear. That update is live on the Pi and is included under the maintainer’s final release authorization.
 
 The Pi regression suite passed 195 tests in 2.808 s. Listening and Display restarted and stayed active. A synthetic MessageBus smoke test on the real LCD service produced the journal sequence `ativado → escutando → processando → falando → aguardando`. It included unrelated STT and TTS events to check that they did not interrupt the sequence. The synthetic smoke test left a TTS speaking state that initially blocked live wake readiness. The missing idle event was sent, and the correlated wake-ready event was confirmed on the Pi. The maintainer accepted the visual/manual test. The Pi journal recorded live activation, listening, processing, speaking and return to idle.
 
@@ -110,7 +110,7 @@ Manual test: enable wake from the STT settings, return home and verify the hint 
 
 ## WW-11 — Wake provisioning
 
-Manually accepted by the maintainer and published in the separate `lumi-config` repository on `feature/ww-11-wake-provisioning` at 5f6a98d, based on a51197b. The example manifest pins the accepted LUMI candidate 1c61112. The STT installer retains the verified Vosk environment and model, verifies both wake grammars, and atomically seeds disabled-by-default preferences only when absent. The existing services step enables the existing listening unit, which reads the saved preference at startup. No unit, package pin, or release version changed.
+Manually accepted by the maintainer and published in the separate `lumi-config` repository on `feature/ww-11-wake-provisioning` at 5f6a98d, based on a51197b. The example manifest on the published WW-11 branch pins the exact LUMI release commit. The STT installer retains the verified Vosk environment and model, verifies both wake grammars, and atomically seeds disabled-by-default preferences only when absent. The existing services step enables the existing listening unit, which reads the saved preference at startup. No unit, package pin, or release version changed.
 
 The provisioning candidate was staged on the Pi at `/home/lumi_admin/lumi-config-ww11`. Its smoke suite passed on WSL and Pi. An isolated Pi test with the real Vosk environment/model created mode-0600 defaults and preserved a saved fixture byte-for-byte on re-run. The active Pi's configuration checksum stayed unchanged. The existing enabled service restarted and restored its saved enabled mode with alias `lume`; a new ALSA capture process was observed.
 
@@ -128,20 +128,19 @@ Manual test: keep the saved wake preference enabled. With no Ethernet link and W
 
 ## WW-14 — Release audit
 
-**Publication blocked by outstanding validation.** The candidate is a development milestone. The latest published VERSION is 0.6.0.
+**Development milestone approved for publication.** The final authorization follows the offline retest and the disclosed benchmark results. Separate WW-01/WW-02 acceptance records remain unavailable; the accepted ADR-WW-003 governs the implementation.
 
-| Scope | Audit result |
+| Scope | Verification |
 |---|---|
-| WW-01–WW-03 | Historical engine evaluations and superseded ADRs are recorded. The maintainer accepted ADR-WW-003 and shared-model feasibility was demonstrated. Separate WW-01/WW-02 acceptance records were not found. |
-| WW-04–WW-10 | Explicit maintainer acceptance recorded for each milestone. The later icon-only microphone adjustment is awaiting physical acceptance. |
-| WW-11 | Native Vosk verification and provisioning smoke passed. Existing configuration was preserved in the isolated trial. The maintainer accepted WW-11 and its branch was published at 5f6a98d. The final release SHA pin remains open. |
-| WW-12 | Controlled benchmark done. RAM exceeded 50 MiB (76.01 MiB additional PSS), with one synthetic false activation. Live accuracy, live latency and daily false activation rate are unresolved. |
-| WW-13 | Loopback policy probe and the local response flow passed. The maintainer accepted the network screen. Pi journal verified wake, STT, Ollama and TTS while Wi-Fi was off. The later boot began with Wi-Fi disabled and completed a full wake/STT/Ollama/TTS interaction before reconnection. WW-13 accepted. |
-| WW-14 | Release notes and preflight are ready. Version bump, pending commits, merge, tag and publication are held for acceptance. |
+| WW-04–WW-10 | Maintainer acceptance recorded for each milestone. The icon-only microphone layout is included under final release authorization. |
+| WW-11 | Maintainer accepted provisioning. Native Vosk grammar checks and isolated preference preservation passed. A clean install on separate media remains pending. |
+| WW-12 | Paired Pi benchmark recorded 4.028% of one core and 76.01 MiB of additional listening-process PSS. Initial RAM target is 50 MiB. Synthetic corpus had one false activation; live performance remains unqualified. |
+| WW-13 | The Pi booted with Wi-Fi disabled and completed wake, STT, local Ollama and TTS before reconnecting. LCD Wi-Fi control was manually accepted. |
+| WW-14 | Final audit, version and release notes prepared for v0.7.0. |
 
-Candidate checks: 201 tests passed on the Pi in 3.083 s. Checksums matched all 29 changed runtime, test and benchmark files between the Pi and notebook. The provisioning smoke passed on WSL and Pi, and the native checker built both grammars. The local installer pins the published WW-10 commit 1c61112, with the expected STT constraints checksum and LCD driver ref. The remote installer branch still pins the older 0.6.0 candidate 1685b83.
+The Pi regression suite passed **205 tests in 3.295 s**. The provisioning smoke suite passed, and the native checker built both grammars. The targeted scan of the candidate files and reachable history found no matching credentials, private IPv4 literals or temporary audio/model artifacts. The published artwork includes only the approved images; Windows download metadata is ignored.
 
-Remote refs: LUMI feature/wake-word at 000ee21 (artwork variants) and main at 45a1348; no v0.7.0 tag. The LUMI runtime candidate remains local, rebased at 13e1fd4. lumi-config publishes WW-11 at 5f6a98d on feature/ww-11-wake-provisioning; its provisioning baseline remains at a51197b and main at c71acb3. The targeted scan of candidate files and reachable history returned no matches for credential patterns, the disclosed development value, private IPv4 literals or temporary/audio/model file names.
+See [benchmarks](BENCHMARKS.md), [limitations](LIMITATIONS.md), and [changelog](../CHANGELOG.md) for the evidence and release scope.
 
 ## Pending validation
 

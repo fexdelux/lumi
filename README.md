@@ -9,14 +9,13 @@ to run on resource-constrained embedded hardware.
 
 ## Current version
 
-**Latest published version: 0.6.0 — Speech-to-Text**
+**v0.7.0 — Wake Word** · Development milestone
 
-**Development candidate: 0.7.0 — Wake Word.** Enables opt-in voice
-activation with local Vosk on the Raspberry Pi 3. On the touchscreen, open
-**Configurações → Áudio → Escuta e diagnóstico (STT)** to enable activation
-and select Lumi or Luna. The candidate passed 205 Pi regression tests and a physically disconnected boot with wake, local inference and spoken response.
-See the [release validation status](docs/CURRENT-STATE.md#ww-14--release-audit)
-for the remaining release checks.
+The Raspberry Pi 3 can listen for “Lumi” with local Vosk. On the touchscreen,
+open **Configurações → Áudio → Escuta e diagnóstico (STT)** to enable voice
+activation and select Lumi or Luna. The release passed 205 Pi regression tests
+and a disconnected boot with wake, local inference and spoken response.
+See the [release validation report](docs/CURRENT-STATE.md#ww-14--release-audit).
 
 ## Project goals
 
@@ -71,7 +70,7 @@ for the remaining release checks.
 - Persistent STT configuration.
 - Automatic Listening Service startup.
 - Optional STT diagnostic logging.
-- 163 automated regression tests.
+- 205 automated regression tests.
 
 ## Audio configuration
 
@@ -124,10 +123,10 @@ Local speech configuration:
 
 Validated on Raspberry Pi 3 with 1 GB RAM.
 
-- 163 automated regression tests passed.
+- 205 automated regression tests passed.
 - Automatic service startup after reboot.
 - Local LLM inference and neural speech synthesis.
-- Network-restricted conversation.
+- Network-restricted conversation and fully disconnected wake-to-response operation.
 - Persistent Ollama model and prompt cache.
 - Touchscreen voice and cache management.
 

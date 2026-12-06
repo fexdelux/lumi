@@ -49,7 +49,7 @@ timeout remain known issues.
 - Bluetooth audio.
 
 
-## v0.7.0 wake-word candidate
+## v0.7.0 wake word
 
 - The controlled Pi benchmark measured 76.01 MiB of additional PSS in the listening process, above the initial 50 MiB target.
 - One of 18 synthetic negative clips activated. Natural speech detection rates, live detection latency and daily false activation rates are still pending.

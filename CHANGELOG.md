@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — v0.7.0 Wake Word
+## [0.7.0] — 2026-12-06 — Wake Word
 
 ### Added
 
@@ -9,7 +9,8 @@
 - Correlated voice handoff, activation beep and automatic re-arming. Wake capture yields to foreground audio and inference operations.
 - LCD wake readiness and interaction states. The home screen places the push-to-talk microphone icon beside Settings.
 - Persistent touchscreen controls for wake enablement and the Lumi or Luna activation name. The listening service loads the saved preference at startup.
-- Provisioning candidate in the separate lumi-config repository reuses the existing Vosk environment and listening unit.
+- The separate lumi-config provisioning branch reuses the existing Vosk environment and listening unit.
+- Optional LCD Wi-Fi control uses a scoped Polkit rule.
 
 ### Validation
 
@@ -17,10 +18,13 @@
 - The Pi booted with Wi-Fi off and completed wake activation, recognition, local Ollama inference and voice playback before reconnecting.
 - The lumi-config smoke suite passed, including configuration seeding and preservation checks.
 
-### Release verification still open
+### Known limitations
 
-- Accept the updated physical LCD controls and align the published provisioning branch with the final LUMI release commit.
-- Review the controlled Pi benchmark. Continuous wake used about 4% of one core and 76.01 MiB of additional main-process PSS with zero disk swap during sampling. Live speech metrics remain open.
+- Continuous wake used about 4% of one core and 76.01 MiB additional listening-process PSS, above the initial 50 MiB target. Disk-backed swap was zero during the paired samples; a separate observation later showed disk swap in use.
+- The synthetic corpus detected 9 of 9 positives and rejected 17 of 18 negatives. Live accuracy, latency and daily false activations remain unmeasured.
+- Clean installation and extended stability validation remain pending. TD-005 remains deferred until v1.0.0.
+
+Development milestone for the Raspberry Pi 3.
 
 See [benchmarks](docs/BENCHMARKS.md) and [current state](docs/CURRENT-STATE.md) for recorded results.
 
