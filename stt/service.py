@@ -1,5 +1,7 @@
 import logging
 
+from contextlib import closing
+from itertools import chain
 from threading import Event, Lock, Thread
 
 from ovos_bus_client.message import Message
@@ -9,9 +11,16 @@ from common.correlation import (
     request_context,
 )
 
+from speech.resources import resource_lock
+from speech.process import SpeechCancelled
+
 from .manager import ListeningManager
 from .config import STTConfig
+from .engine import ROOT
 from .providers.base import STTCancelled
+from .providers.vosk_model import VoskModelProvider
+from .stream import AudioStream
+from .wake_word import WakeWordDetector
 
 
 logger = logging.getLogger("lumi.stt")
@@ -36,6 +45,8 @@ class ListeningService:
         self.cancelled = Event()
 
     def register(self):
+
+        self.bus.on("lumi.wake.start", self.on_wake_start)
 
         self.bus.on(
             "lumi.stt.start", self.on_start
@@ -83,6 +94,16 @@ class ListeningService:
 
     def on_start(self, message):
 
+        self._start(message, wake=False)
+
+    def on_wake_start(self, message):
+
+        self._start(message, wake=True)
+
+    def _start(self, message, *, wake):
+
+        error_event = "lumi.wake.error" if wake else "lumi.stt.error"
+
         value = request_id(message)
 
         if value is None:
@@ -96,7 +117,7 @@ class ListeningService:
         except (OSError, ValueError):
 
             self.emit(
-                "lumi.stt.error",
+                error_event,
                 value,
                 {"error": "Configuracao STT invalida"},
             )
@@ -105,20 +126,20 @@ class ListeningService:
         if not config["enabled"]:
 
             self.emit(
-                "lumi.stt.error",
+                error_event,
                 value,
                 {"error": "Reconhecimento desativado"},
             )
             return
 
         seconds = message.data.get(
-            "seconds", config["capture_seconds"]
+            "seconds", 20 if wake else config["capture_seconds"]
         )
 
         if type(seconds) is not int or not 1 <= seconds <= 30:
 
             self.emit(
-                "lumi.stt.error",
+                error_event,
                 value,
                 {"error": "Duracao invalida"},
             )
@@ -138,8 +159,8 @@ class ListeningService:
                 self.cancelled.clear()
 
                 self.worker = Thread(
-                    target=self.listen,
-                    args=(value, seconds),
+                    target=self.listen_for_wake if wake else self.listen,
+                    args=(value, seconds, config) if wake else (value, seconds),
                     name="lumi-listening",
                 )
 
@@ -148,12 +169,53 @@ class ListeningService:
         if rejected:
 
             self.emit(
-                "lumi.stt.error",
+                error_event,
                 value,
                 {"error": "Escuta indisponivel"},
             )
 
-    def listen(self, value, seconds):
+    def listen_for_wake(self, value, seconds, config):
+        provider = VoskModelProvider()
+        handoff = False
+
+        try:
+            path = ROOT / "models/stt" / config["model"]
+            detector = WakeWordDetector(provider, path)
+            with resource_lock("inference", cancel=self.cancelled, timeout=5):
+                provider.load(path)
+                with resource_lock("audio", cancel=self.cancelled, timeout=5):
+                    stream = AudioStream().frames(seconds, self.cancelled.is_set)
+                    with closing(stream) as frames:
+                        initial = next(frames, None)
+                        pcm = chain((initial,), frames) if initial is not None else ()
+                        matches = detector.detect(pcm, self.cancelled.is_set)
+                        with closing(matches):
+                            if initial is not None:
+                                self.emit("lumi.wake.state", value, {"state": "listening"})
+                            alias = next(matches, None)
+
+            if self.cancelled.is_set():
+                raise STTCancelled("Escuta cancelada")
+
+            if alias is None:
+                self.emit("lumi.wake.state", value, {"state": "timeout"})
+            else:
+                self.emit("lumi.wake.detected", value, {"alias": alias})
+                handoff = True
+        except (SpeechCancelled, STTCancelled):
+            self.emit("lumi.wake.state", value, {"state": "cancelled"})
+        except Exception as exc:
+            logger.exception("Wake detection failed")
+            self.emit("lumi.wake.error", value, {"error": str(exc)})
+        finally:
+            if not handoff:
+                with self.lock:
+                    self.active = None
+
+        if handoff:
+            self.listen(value, config["capture_seconds"], model_provider=provider)
+
+    def listen(self, value, seconds, *, model_provider=None):
 
         def notify(state):
 
@@ -167,10 +229,18 @@ class ListeningService:
 
         try:
 
+            if self.cancelled.is_set():
+                raise STTCancelled("Escuta cancelada")
+
+            engine_options = {}
+            if model_provider is not None:
+                engine_options["model_provider"] = model_provider
+
             result = self.manager.listen(
                 seconds=seconds,
                 notify=notify,
                 request_id=value,
+                **engine_options,
             )
 
             recognition = result.recognition

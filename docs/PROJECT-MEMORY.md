@@ -153,3 +153,23 @@ Mandatory engineering journal for all development agents. Read at task start; ap
 - Status: the maintainer reported a successful manual probe and explicitly accepted WW-05. No activation count was reported.
 - Verification: verified the Pi copies of the detector, probe and tests against the notebook by rsync checksum. The previous Pi suite passed 179 tests on those runtime files. No code changes after acceptance.
 - Delivery: commit and push the accepted WW-05 changes to feature/wake-word. Next milestone: WW-06 MessageBus/STT integration.
+
+## 2026-12-06 — WW-06 — Integration started
+
+- Status: maintainer authorized WW-06 on clean feature/wake-word at b7542d8.
+- Scope: explicitly arm a bounded wake attempt via MessageBus and hand a detected alias to the existing correlated STT worker after releasing wake capture. Share the model within the attempt. Leave continuous re-arming and resource arbitration to WW-07, presentation and provisioning to their roadmap steps.
+
+## 2026-12-06 — WW-06 — Integrated wake handoff synchronized
+
+- Status: implemented and deployed to the Pi under the approved workflow; manual acceptance pending.
+- Scope: opt-in bounded MessageBus arm, explicit detected/timeout/cancel/error events, and handoff to existing STT with one request ID and model provider. Wake locks and the capture stream are released before STT. The existing one-request policy applies during a wake arm. Continuous arming, broader microphone arbitration and UI remain subsequent milestones.
+- Files: stt/service.py, stt/manager.py, scripts/lumi-voice-cli.py, tests/test_stt_service.py, docs/CURRENT-STATE.md and this journal.
+- Verification: WSL listening and wake suites passed 9 tests each. The Pi's `PYTHONPATH=/usr/lib/python3/dist-packages "$HOME/.venvs/ovos/bin/python" -m unittest discover -s tests` passed 183 tests in 2.133 s. After restarting lumi-listening.service, PID 24736 was active/running. A live MessageBus smoke test on the Pi armed a one-second wake window and received correlated listening/timeout events. Positive voice handoff, response and touchscreen regression await manual confirmation.
+- Baseline: notebook b7542d8. Pi HEAD e769002 with verified prior feature files and WW-06 working-tree updates. The four overwritten files matched the notebook baseline checksums before synchronization.
+- Next action: maintainer runs `scripts/lumi-voice-cli.py --wake` and repeats the normal touchscreen path before acceptance, commit and push.
+
+## 2026-12-06 — WW-06 — Manual acceptance
+
+- Status: the maintainer reported successful manual operation on the Pi and explicitly accepted WW-06. No per-step measurements were supplied.
+- Verification: the Pi copies of the four WW-06 runtime and test files matched the notebook by checksum. The previous Pi suite passed 183 tests and the live MessageBus smoke test verified the correlated timeout path. No code changes after acceptance.
+- Delivery: commit and push the accepted changes to feature/wake-word under the approved workflow. Next milestone: WW-07 ownership and concurrency.

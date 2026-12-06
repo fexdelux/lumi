@@ -1,3 +1,4 @@
+import argparse
 import sys
 import time
 
@@ -21,6 +22,13 @@ from common.correlation import (
 
 
 def main():
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--wake", action="store_true",
+        help="Aguardar a palavra Lumi antes de iniciar o reconhecimento",
+    )
+    args = parser.parse_args()
 
     bus = MessageBusClient()
 
@@ -47,6 +55,24 @@ def main():
 
                 failed.set()
                 finished.set()
+
+    def on_wake_state(message):
+
+        if not matches_request(message, value):
+            return
+
+        state = message.data.get("state")
+        if state == "listening":
+            print("DIGA LUMI!", flush=True)
+        elif state in ("timeout", "cancelled"):
+            print("Wake:", state, flush=True)
+            failed.set()
+            finished.set()
+
+    def on_wake_detected(message):
+
+        if matches_request(message, value):
+            print("Lumi detectada. Aguarde FALE AGORA!", flush=True)
 
     def on_recognized(message):
 
@@ -145,6 +171,10 @@ def main():
     bus.on("lumi.stt.completed", on_recognized)
     bus.on("lumi.stt.error", on_error)
     bus.on("speak", on_speak)
+    if args.wake:
+        bus.on("lumi.wake.state", on_wake_state)
+        bus.on("lumi.wake.detected", on_wake_detected)
+        bus.on("lumi.wake.error", on_error)
 
     bus.on(
         "complete_intent_failure",
@@ -169,7 +199,7 @@ def main():
 
         bus.emit(
             Message(
-                "lumi.stt.start",
+                "lumi.wake.start" if args.wake else "lumi.stt.start",
                 {},
                 request_context(
                     value, "lumi-voice-cli"

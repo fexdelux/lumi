@@ -65,7 +65,9 @@ class ListeningManager:
             if self._cancel is not None:
                 self._cancel.set()
 
-    def listen(self, seconds=12, notify=None, request_id=None):
+    def listen(
+        self, seconds=12, notify=None, request_id=None, *, model_provider=None
+    ):
 
         if type(seconds) is not int \
                 or not 1 <= seconds <= 30:
@@ -96,7 +98,10 @@ class ListeningManager:
 
             config = STTConfig().load()
 
-            engine = self.engine_factory(config)
+            if model_provider is None:
+                engine = self.engine_factory(config)
+            else:
+                engine = self.engine_factory(config, model_provider=model_provider)
 
             with resource_lock(
                 "inference",
