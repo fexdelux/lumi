@@ -55,3 +55,6 @@ Thumbs.db
 /models/stt/
 
 /config/stt.json
+
+# Windows download metadata
+/assets/*:Zone.Identifier
