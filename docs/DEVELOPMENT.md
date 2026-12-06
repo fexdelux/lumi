@@ -64,3 +64,9 @@ Do not erase previous entries or copy verbose logs. Append corrections and link 
 ## Acceptance
 
 Maintain the original release scope and regression behavior. Separate implementation completion, unit-test validation, physical validation and maintainer acceptance. A documentation-only task requires review of links and consistency, not a claim of runtime tests. Do not automatically advance the version or reopen deferred debt.
+
+## Manual acceptance on the maintainer's Raspberry Pi
+
+For authorized implementation tasks, develop and test locally, synchronize the reviewed changes to the Pi, update the affected service, and verify that it is running the synchronized code before asking the maintainer to exercise the feature. The maintainer has authorized service restarts and a device reboot when needed for this workflow. System authentication still applies.
+
+Every implementation requires manual acceptance. Record the maintainer's observations in PROJECT-MEMORY.md and update CURRENT-STATE.md. If behavior needs correction, repeat synchronization, service update and manual acceptance for the corrected revision. After explicit acceptance, commit and push the accepted changes to the active feature branch. The authorization covers this development cycle through the current roadmap version. Follow the existing approval rules for merges and releases. Ask the maintainer when the project documentation or task scope leaves a decision unresolved.

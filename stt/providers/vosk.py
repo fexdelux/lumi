@@ -2,7 +2,7 @@ import json
 import time
 
 from pathlib import Path
-from threading import Event
+from threading import Event, Lock
 
 from .base import (
     STTEngine,
@@ -10,6 +10,7 @@ from .base import (
     STTCancelled,
     RecognitionResult,
 )
+from .vosk_model import VoskModelProvider
 
 
 class VoskEngine(STTEngine):
@@ -21,43 +22,29 @@ class VoskEngine(STTEngine):
         model_path,
         sample_rate=16000,
         timeout=60,
+        *,
+        model_provider=None,
     ):
 
         self.model_path = Path(model_path)
         self.sample_rate = sample_rate
         self.timeout = timeout
+        self._shared_provider = model_provider
+        self._lock = Lock()
         self._model = None
 
     def available(self):
 
-        if not self.model_path.is_dir():
-            return False
-
-        try:
-            import vosk
-            return True
-        except (ImportError, OSError):
-            return False
+        return VoskModelProvider.available(self.model_path)
 
     def load(self):
 
-        if self._model is not None:
-            return
-
-        if not self.available():
-            raise STTError("Vosk ou modelo indisponivel")
-
-        try:
-            from vosk import Model, SetLogLevel
-
-            SetLogLevel(-1)
-
-            self._model = Model(str(self.model_path))
-
-        except Exception as exc:
-            raise STTError(
-                f"Falha ao carregar Vosk: {exc}"
-            ) from exc
+        with self._lock:
+            if self._model is None:
+                provider = self._shared_provider
+                if provider is None:
+                    provider = VoskModelProvider()
+                self._model = provider.load(self.model_path)
 
     def recognize(self, pcm, cancel=None):
 
@@ -85,12 +72,12 @@ class VoskEngine(STTEngine):
 
         cancel = cancel if cancel is not None else Event()
 
-        if self._model is None:
+        with self._lock:
+            model = self._model
+        if model is None:
             raise STTError("Modelo STT nao carregado")
 
         total_bytes = 0
-
-        from vosk import KaldiRecognizer
 
         start = time.monotonic()
 
@@ -118,34 +105,32 @@ class VoskEngine(STTEngine):
 
         try:
 
-            recognizer = KaldiRecognizer(
-                self._model,
-                self.sample_rate,
-            )
+            with VoskModelProvider.recognizer(
+                model, self.sample_rate
+            ) as recognizer:
+                recognizer.SetWords(True)
 
-            recognizer.SetWords(True)
+                for block in blocks:
 
-            for block in blocks:
+                    check()
+
+                    if not isinstance(block, bytes) \
+                            or not block or len(block) % 2:
+                        raise STTError("Bloco PCM invalido")
+
+                    total_bytes += len(block)
+
+                    if total_bytes > self.sample_rate * 2 * 30:
+                        raise STTError("Limite PCM excedido")
+
+                    if recognizer.AcceptWaveform(block):
+                        collect(recognizer.Result())
 
                 check()
 
-                if not isinstance(block, bytes) \
-                        or not block or len(block) % 2:
-                    raise STTError("Bloco PCM invalido")
+                collect(recognizer.FinalResult())
 
-                total_bytes += len(block)
-
-                if total_bytes > self.sample_rate * 2 * 30:
-                    raise STTError("Limite PCM excedido")
-
-                if recognizer.AcceptWaveform(block):
-                    collect(recognizer.Result())
-
-            check()
-
-            collect(recognizer.FinalResult())
-
-            check()
+                check()
 
         except STTError:
             raise
@@ -170,4 +155,5 @@ class VoskEngine(STTEngine):
 
     def close(self):
 
-        self._model = None
+        with self._lock:
+            self._model = None

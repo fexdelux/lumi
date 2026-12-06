@@ -48,3 +48,86 @@ Mandatory engineering journal for all development agents. Read at task start; ap
 - Risks and pending checks: verify identity, branch, revision and working tree remotely before use; protect credentials and existing services; remote deployment requires explicit approval.
 - Next: synchronize documentation locally, perform read-only Codex context review and SSH preflight, then WW-04 after approval.
 - Baseline: cf31ecf.
+
+## 2026-12-06 — WW-04 — Implementation started
+
+- Status: maintainer approved WW-04 implementation in the notebook checkout.
+- Baseline: e769002, feature/wake-word, clean and synchronized with origin. The preceding read-only SSH check found the Pi clean at e3782fd.
+- Scope: add explicit Vosk model sharing and independent recognizers under ADR-WW-003, keeping default STT ownership and the existing capture lifecycle.
+- Verification: code and existing tests inspected. Tests and hardware runtime validation pending.
+
+## 2026-12-06 — WW-04 — Shared model provider implemented
+
+- Status: implemented with maintainer authorization; focused WSL checks passed. Maintainer acceptance and Pi runtime validation pending.
+- Decisions: implemented ADR-WW-003 using explicit factory injection and a single cached model per provider to limit resident memory. A successful load can replace the cache entry; failed loads preserve it. Active streams retain their model. Default STT ownership, cancellation, timeouts and resource locks are preserved.
+- Files: stt/engine.py, stt/providers/vosk.py, stt/providers/vosk_model.py, tests/test_vosk_model.py, docs/CURRENT-STATE.md and this journal.
+- WSL verification: `python3 -m unittest discover -s tests -p test_vosk_model.py` passed 7 mocked tests; `python3 -m unittest discover -s tests -p test_stt.py` passed 11 existing tests. `python3 -m unittest discover -s tests` ran 126 tests with 7 environment errors. The same command on a temporary archive of e769002 ran 119 tests with the same 7 errors (missing Pillow, ovos_bus_client, native touch module and provisioned config/speech.json). `git diff --check` passed.
+- Hardware evidence: read-only SSH verified the Pi clean at e3782fd, feature/wake-word. The WW-04 revision has no new native Vosk or hardware test results.
+- Risks and next action: a model change can briefly retain both models while an earlier decoder is active. Review the diff and validate regression and native Vosk behavior on the Pi after explicit synchronization approval. WW-05 follows WW-04 review.
+
+## 2026-12-06 — WW-04 — Pi synchronization authorized
+
+- Status: maintainer approved synchronization and execution of WW-04 checks on the Pi using the existing SSH workflow.
+- Preflight: notebook HEAD e769002 with the six WW-04 files; `ssh lumi` verified lumi_admin, aarch64, /home/lumi_admin/lumi, clean feature/wake-word at e3782fd and the existing ovos and lumi-stt interpreters.
+- Hardware test results pending. Preserve the Pi configuration and running services.
+
+## 2026-12-06 — WW-04 — Pi synchronization and validation
+
+- Status: authorized synchronization completed. Pi regression and native Vosk smoke tests passed. Maintainer acceptance pending.
+- Revision: transferred existing Git objects from the notebook and fast-forwarded the clean Pi checkout from e3782fd to e769002 on feature/wake-word. Transferred the six WW-04 working-tree files via rsync. No new commit, push or service restart.
+- Regression: `PYTHONPATH=/usr/lib/python3/dist-packages "$HOME/.venvs/ovos/bin/python" -m unittest discover -s tests` on the Pi passed 170 tests in 1.814 s.
+- Native Vosk: executed a Python smoke test through SSH with `"$HOME/.venvs/lumi-stt/bin/python" -`. Vosk 0.3.45 loaded vosk-model-small-pt-0.3, shared the same model for open and restricted decoding at 16 kHz, rejected "lumi" as out of vocabulary and processed one second of generated silence with the restricted recognizer after closing STT.
+- Limits and next action: speech detection, false alarms, resource use and live audio remain for later milestones. Review and accept WW-04 before WW-05.
+
+## 2026-12-06 — WW-04 — Manual acceptance workflow
+
+- Status: manual acceptance pending. The maintainer approved restarting affected services and rebooting the Pi if needed, and authorized committing and pushing accepted increments on the active feature branch through the current roadmap version.
+- Decision: use the sequence development, synchronization, service update, manual acceptance and maintainer feedback. Commit and push after the maintainer accepts the behavior. Documented in DEVELOPMENT.md and reflected in CURRENT-STATE.md.
+- Verification: the Pi at e769002 matched the four synchronized WW-04 code and test files by rsync checksum. lumi-listening.service points to the project checkout. `sudo -n systemctl restart lumi-listening.service` required a password, and `systemctl --no-ask-password restart lumi-listening.service` required interactive authentication. The unit remained active with its original PID 1028. The earlier 170 Pi regression tests and native Vosk smoke test still apply to the synchronized code.
+- Next action: obtain an authenticated service restart, verify the new process and collect the maintainer's manual test result. No commit or push before acceptance.
+
+## 2026-12-06 — WW-04 — Authenticated restart still pending
+
+- The maintainer authorized a root authentication attempt over the existing SSH session. `su root` rejected authentication. A separate status check found lumi-listening.service active with the original PID 1028 and MessageBus, LCD and speech services active.
+- No service restart occurred. Next action: authenticate `sudo systemctl restart lumi-listening.service` in the maintainer's terminal, verify the new process and collect manual touchscreen acceptance.
+
+## 2026-12-06 — WW-04 — Listening service restarted
+
+- Status: ready for manual acceptance. Restarted lumi-listening.service with authorized sudo authentication over SSH with a PTY. The unit returned active/running with PID 15235 (previously 1028), Result=success, and NRestarts=0. MessageBus, display and speech remained active.
+- Next action: maintainer tests touchscreen push-to-talk, response playback and return to idle. Record feedback and commit/push after acceptance.
+
+## 2026-12-06 — WW-04 — Manual acceptance feedback
+
+- Status: acceptance pending. The maintainer reported that speech was not understood during touchscreen testing.
+- Evidence: read-only journalctl review on the Pi recorded one VAD no-speech error and two empty-recognition paths at 08:44–08:45 local time. No successful utterance was sent to OpenVoiceOS for those attempts. TTS error feedback played and returned to idle. ALSA listed the USB microphone and AudioCapture resolved its PCM. STT diagnostics remain disabled.
+- Pending: compare a controlled repeated phrase on the WW-04 and pre-WW-04 revisions to distinguish a regression from known TD-001 behavior or capture conditions. No runtime or configuration changes were made during the log review.
+
+## 2026-12-06 — WW-04 — Restart before manual retest
+
+- Restarted MessageBus, Core, Listening, Speech and Display on the maintainer's request. Core reached its 30-second stop timeout during the restart. Systemd brought all five units back active/running. Listening reconnected to MessageBus and reported ready at 08:49:34 local time (PID 17466).
+- Next action: repeat touchscreen push-to-talk and review the new attempt in the journal. Manual acceptance remains pending.
+
+## 2026-12-06 — WW-04 — Post-restart manual retest
+
+- Status: manual acceptance remains pending. Read-only journal review found one partial STT result delivered to OVOS at 08:50:14. Local fallback inference took 58.49 s and speech completed at 08:51:16.
+- The next two requests reached recognition and returned empty transcripts at 08:51:42 and 08:52:05. Standard not-understood feedback played and returned to idle on both. No recognizer exception was visible for those requests.
+- Next action: compare controlled push-to-talk attempts against the pre-WW-04 baseline with the same microphone and speaking conditions. No runtime changes during this review.
+
+## 2026-12-06 — WW-04 — Retest after microphone selection correction
+
+- The maintainer identified and corrected an incorrect microphone selection. The Pi resolved the configured input to plughw:CARD=UACDemoV10,DEV=0 before restart.
+- Restarted MessageBus, Core, Listening, Speech and Display on request. All five were active and successful. Listening reconnected and reported ready at 08:55:03 local time with PID 19229.
+- Next action: repeat touchscreen push-to-talk with the corrected input. Manual acceptance remains pending.
+
+## 2026-12-06 — WW-04 — Playback issue during manual acceptance
+
+- Status: acceptance pending. Two corrected-input attempts completed STT and generated responses through the local Ollama fallback and the Identity skill. Both failed at ALSA playback with aplay exit 1. The speech subprocess wrapper did not expose stderr in the journal.
+- Read-only Pi verification: AudioPlayback resolved plughw:CARD=vc4hdmi,DEV=0, while DRM reported HDMI disconnected. ALSA listed the analog Headphones PCM as another output. This makes the selected output the leading explanation.
+- Hardware evidence: kernel logged three undervoltage events between 09:31 and 09:32, each followed by normalization; one coincided with a USB transfer warning. Later get_throttled returned 0x50000. Causality for playback was not established.
+- Next action: confirm and select the physically connected output, then repeat manual push-to-talk. No runtime or configuration changes during this review.
+
+## 2026-12-06 — WW-04 — Manual acceptance
+
+- Status: maintainer accepted WW-04 after correcting audio input and output selections and repeating touchscreen push-to-talk on the Pi.
+- Verification: the Pi journal shows completed STT at 09:35:48 and successful cached Piper playback followed by idle at 09:35:55. The earlier full Pi suite passed 170 tests and the native Vosk smoke test passed on the same WW-04 runtime files. No further code changes were needed for acceptance.
+- Delivery: commit and push the accepted WW-04 changes to feature/wake-word under the approved workflow. Next milestone: WW-05 VAD wake detector.

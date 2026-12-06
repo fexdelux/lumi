@@ -8,14 +8,14 @@ Updated: 2026-12-06. Read with [project memory](PROJECT-MEMORY.md) and [agent in
 - Target: v0.7.0 Wake Word, activation name "Lumi".
 - Active branch: feature/wake-word.
 - Last pre-governance baseline: e3782fd (microWakeWord selection, now superseded by ADR-WW-003). Use git rev-parse HEAD for actual current commit.
-- WW-03.4 governance documentation prepared; WW-04 implementation next, not started in this changeset.
+- WW-04 implemented and synchronized to the Pi as working-tree changes on e769002. The full Pi suite and a native Vosk smoke test passed. The maintainer accepted WW-04 after the end-to-end touchscreen test.
 
 ## Development access
 
 - Codex runs on the notebook in WSL Ubuntu-24.04.
-- Maintainer reports the SSH alias `ssh lumi` configured for direct Pi access as lumi_admin.
+- Read-only SSH preflight verified `ssh lumi` as lumi_admin on aarch64. The Pi checkout was clean at e3782fd before the authorized synchronization.
 - Remote checkout: /home/lumi_admin/lumi.
-- Use the read-only connection and revision check in [DEVELOPMENT.md](DEVELOPMENT.md#remote-development-via-ssh) before hardware work. Connection not independently tested in this documentation update.
+- Use the read-only connection and revision check in [DEVELOPMENT.md](DEVELOPMENT.md#remote-development-via-ssh) before hardware work. The Pi was fast-forwarded to e769002 and received the WW-04 working-tree files.
 - No Codex installation on the Raspberry Pi. Remote writes/deployment and service changes require explicit authorization.
 
 ## Last observed hardware state (maintainer terminal output)
@@ -34,9 +34,13 @@ ADR-WW-003: Vosk, shared acoustic model, restricted wake grammar plus VAD, no ne
 
 One Model and two independent KaldiRecognizer instances initialized successfully: load 5.446 s, RSS/HWM 129820 KiB, PSS 123772 KiB, process swap 0 KiB. Vocabulary: lumi=-1, lume=7466, luna=7478, [unk]=99090. This is an initialization test only; no audio, live recognition accuracy, incremental memory or concurrent inference performance was measured.
 
-## Next task: WW-04
+## WW-04 — Shared Vosk model provider
 
-Implement thread-safe Vosk model ownership/provider and independent recognizer creation; retain existing STT behavior when shared mode is disabled. Inject provider explicitly, validate grammar vocabulary, ensure safe lifecycle across model changes and active recognizers, preserve cancellation/timeouts and resource locks. No continuous capture, UI, systemd changes or version bump in this step. Add tests for reuse, initialization concurrency, failures, grammar validation and lifecycle. Review diff and test results before hardware deployment.
+`create_engine(config, model_provider=provider)` opts into sharing one cached acoustic model per provider. Without injection, each STT engine owns its model and releases it on close. Active recognizers retain their model across cache replacement or engine close. The provider validates restricted grammar against the loaded model vocabulary before constructing a recognizer. Capture, UI and service entry points retain their existing behavior.
+
+WSL verification: 7 focused provider tests and 11 existing STT tests passed. Full discovery ran 126 tests with the same seven environment errors reproduced on e769002 (119 tests): missing Pillow, ovos_bus_client, the native touch module and provisioned config/speech.json. On the Pi, 170 regression tests passed in 1.814 s using the provisioned OVOS environment. A separate Vosk 0.3.45 smoke test used one second of generated PCM silence at 16 kHz to exercise both recognizers, reject an out-of-vocabulary grammar and verify that the restricted decoder still worked after closing STT.
+
+Manual acceptance on the Pi succeeded after correcting the microphone and playback selections. The journal records completed STT at 09:35:48 and successful Piper playback with return to idle at 09:35:55. The maintainer explicitly accepted WW-04. Next implementation milestone: WW-05, the VAD wake detector.
 
 ## Subsequent work
 
@@ -44,4 +48,4 @@ WW-05 VAD wake detector; WW-06 MessageBus/STT integration; WW-07 ownership and c
 
 ## Pending validation
 
-163 regression tests passed at v0.6.0 baseline; not rerun for this documentation change. Wake-word recognition accuracy, false alarms, CPU, incremental memory and activation latency remain unvalidated. Clean installation, extended stability and independent offline/network enforcement remain pending. Historical TD-005 investigation deferred until v1.0.0.
+163 regression tests passed at the v0.6.0 baseline. The Pi suite passed for the WW-04 working tree as described above. Wake-word recognition accuracy, false alarms, CPU, incremental memory and activation latency remain unvalidated. Clean installation, extended stability and independent offline/network enforcement remain pending. Historical TD-005 investigation deferred until v1.0.0.

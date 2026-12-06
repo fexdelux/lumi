@@ -8,7 +8,7 @@ from .providers.vosk import VoskEngine
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def create_engine(config=None):
+def create_engine(config=None, *, model_provider=None):
 
     data = (
         STTConfig().load()
@@ -25,4 +25,5 @@ def create_engine(config=None):
         model_path=ROOT / "models/stt" / data["model"],
         sample_rate=data["sample_rate"],
         timeout=data["max_decode_seconds"],
+        model_provider=model_provider,
     )
