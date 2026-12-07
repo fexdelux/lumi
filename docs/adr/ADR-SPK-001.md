@@ -9,3 +9,7 @@ The first attempt used a second temporary acoustic Model to replay a synthetic c
 Repeat with a representative single-model runtime during a controlled maintenance window. Record paired PSS, CPU, elapsed time and disk/zRAM swap before setting the resource budget and proceeding to consented acoustic calibration. Keep one microphone owner and no additional continuous recognizer. Speaker candidates never authorize private context. Until an accepted decision follows measured feasibility, no provider, enrollment or provisioning is enabled.
 
 Source: [official Vosk model catalog](https://alphacephei.com/vosk/models).
+
+## Single-model maintenance result
+
+The short paired benchmark with the listening service stopped measured +13,119 KiB of sampled PSS and +358.0 ms median elapsed time, with no file-swap growth and no vectors on either short candidate clip. A longer candidate clip crossed the probe's 64 MiB RAM guard before completing. This leaves the candidate gated for runtime integration and human accuracy testing. See [benchmarks](../BENCHMARKS.md#spk-02-controlled-maintenance-comparison).

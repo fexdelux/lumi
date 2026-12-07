@@ -113,10 +113,10 @@ Release requires isolation and privacy tests, existing regression preservation, 
 |---|---|
 | MEM-01/02, USR-01 | Architecture recorded in ADR-MEM-001 and ADR-USR-001. SQLite feasibility measured on the reference Pi. |
 | SPK-01 | Candidate API and license reviewed. |
-| SPK-02/03 | Inconclusive physical control; decision deferred in ADR-SPK-001. Dependent speaker implementation remains gated. |
+| SPK-02/03 | Single-model paired short-clip comparison measured +12.81 MiB PSS and no disk-swap growth. No vectors on short samples; the longer sample reached the RAM guard. ADR-SPK-001 keeps speaker adoption gated. |
 | USR-02/04/05/08, MEM-03–06 | Initial storage and authorization foundations tested in isolation. Profile UI, administrative entry point and voice integration are pending. |
 | USR-03/07/09/10/12/13, MEM-07–13/18–21 | Local foundations and CLI candidate. Automated evidence covers profile revocation and deletion, expiring sessions, private/shared lookup, consent, concurrent history deduplication, retention and the pre-integration byte budget. Physical CLI interaction, LCD and end-to-end privacy remain pending. |
 | MEM-14 | Optional summarization deferred until a model/context budget is measured. No derived summaries are created. |
 | MEM-17, USR-06/11 | Opt-in LCD candidate for profile enrollment, manual authentication, read and confirmed deletion. The OS-authorized terminal issues a single-use code. Isolated ARM64 tests rendered 480×320 and exercised touch coordinates; physical LCD/terminal acceptance is pending. |
-| MEM-15/16 | Private voice integration blocked. The current fallback speaks plaintext on the shared local bus and TTS can cache the audio. [ADR-MEM-002](adr/ADR-MEM-002.md) documents the approved automatic selection rule and the planned protected handoff. The isolated gate and pre-publication STT hook are implemented. IPC, protected response delivery and runtime wiring remain pending. |
+| MEM-15/16 | Private voice integration blocked. The current fallback speaks plaintext on the shared local bus and TTS can cache the audio. [ADR-MEM-002](adr/ADR-MEM-002.md) documents the approved automatic selection rule and the planned protected handoff. The isolated gate, pre-publication STT hook and local socket dispatch are implemented. The receiving coordinator, protected response delivery and runtime wiring remain pending. |
 | MEM-22–24, SPK-04–18 | Physical product gates, provisioning, release and the remaining speaker work are open. |

@@ -150,3 +150,23 @@ The checkout was e769002 with the existing v0.7.0 overlays. The core services ke
 | Speaker control (lumi-stt) | The separate acoustic decoder ran out of the intended memory headroom before the candidate was loaded. Available RAM fell to 35 MiB; file swap rose from 2,564 to 34,996 KiB. Stopped the probe and removed its temporary artifacts. Available RAM afterward was 161 MiB. No paired latency, PSS or accuracy result is available. |
 
 Commands: stream `benchmarks/memory-context-storage.py` to the existing Python interpreter via SSH. For speech, use `benchmarks/memory-context-speaker.py <acoustic-model> <speaker-model-or-dash>` in the application checkout with the existing STT environment. Repeat the speaker comparison with a single acoustic instance in a controlled window before adopting the candidate.
+
+### SPK-02 retry with wake temporarily paused
+
+The runtime wake mode was disabled through its existing CLI, without changing saved preferences. The listening unit stayed active. Its sampled swap fell to 73,260 KiB, and file swap was 7,060 KiB before starting the isolated decoder. The control stopped at 64,432 KiB of available RAM with +88 KiB file swap. It did not reach the speaker candidate. The wake mode was restored from saved configuration and acknowledged over MessageBus. A maintenance run with the listening unit stopped is required for a cleaner comparison.
+
+### SPK-02 controlled maintenance comparison
+
+Stopped only `lumi-listening.service` for the authorized window and pre-armed a systemd timer to restore it. Tested on e769002 with existing v0.7.0 overlays; each run loaded one acoustic instance in its own process, with the same existing Vosk environment. The first four-clip control timed out after 105 s and produced no summary. The service was restored. A second window ran `benchmarks/memory-context-speaker.py --quick` over the same two short synthetic samples in both modes.
+
+| Metric | STT only | STT + speaker model |
+|---|---:|---:|
+| Sampled peak PSS | 181,445 KiB | 194,564 KiB |
+| Median elapsed per clip | 15,581.2 ms | 15,939.2 ms |
+| Median process CPU per clip | 15,573.3 ms | 15,914.2 ms |
+| Available RAM at end | 88,728 KiB | 72,368 KiB |
+| Process swap at end | 0 KiB | 0 KiB |
+
+The candidate loaded in 59.6 ms. The measured PSS increment was 13,119 KiB (12.81 MiB) with +358.0 ms median wall time. File swap stayed at 6,028 KiB across the comparison. The two short clips produced zero speaker vectors. This isolates decoder overhead and excludes live capture, Ollama inference and playback. It is not evidence of enrollment or usable recognition accuracy. The listening service was restored and the temporary candidate removed.
+
+The isolated candidate was also run with `--vector` on one longer continuous synthetic utterance. The guard stopped decoding at 62,748 KiB of available RAM with 0 KiB of file-swap growth, before a completed vector result. The listening service was restored. This prevents accepting speaker feasibility for the current memory envelope.
