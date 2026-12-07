@@ -38,12 +38,25 @@ class LCDMemoryTests(unittest.TestCase):
     def test_ticket_enrollment_login_and_expiry(self):
         ticket = self.profiles.issue_enrollment("Fixture")
         self.touch(ACTION)
+        from unittest.mock import patch
+        from ui.screens import memory as screen
+
+        with patch.object(screen, "_line", wraps=screen._line) as lines:
+            self.ui.render("aguardando")
+        self.assertIn("Gere a chave no terminal do Raspberry Pi.",
+                      [call.args[3] for call in lines.call_args_list])
         self.enter(ticket)
-        self.enter("pass1234")
-        self.enter("pass1234")
+        self.assertEqual(self.ui.memory.mode, "new")
+        self.assertEqual(self.ui.memory.enrollment_name, "Fixture")
+        self.enter("pass")
+        self.assertEqual(self.ui.memory.mode, "new")
+        with patch.object(screen, "_line", wraps=screen._line) as lines:
+            self.ui.render("aguardando")
+        self.assertIn("pass", [call.args[3] for call in lines.call_args_list])
+        self.enter("1234")
         self.assertEqual(self.ui.memory.mode, "profiles")
         self.assertEqual(self.ui.memory.ticket, "")
-        self.assertEqual(self.ui.memory.first_password, "")
+        self.assertEqual(self.ui.memory.enrollment_name, "")
         self.now += 2
         self.touch(row_bounds(0))
         self.enter("pass1234")
@@ -74,3 +87,13 @@ class LCDMemoryTests(unittest.TestCase):
         self.ui.render("escutando")
         self.assertEqual(self.ui.page, "settings")
         self.assertFalse(self.profiles.is_verified(lcd_session, channel="lcd"))
+
+
+    def test_invalid_code_does_not_open_password_screen(self):
+        ticket = self.profiles.issue_enrollment("Fixture")
+        self.touch(ACTION)
+        wrong = "1" + ticket[1:] if ticket[0] == "0" else "0" + ticket[1:]
+        self.enter(wrong)
+        self.assertEqual(self.ui.memory.mode, "code")
+        self.assertEqual(self.ui.memory.enrollment_name, "")
+        self.assertIn("inválido", self.ui.memory.message)

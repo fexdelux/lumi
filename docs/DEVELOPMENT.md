@@ -76,7 +76,7 @@ Every implementation requires manual acceptance. Record the maintainer's observa
 Use an absolute database path in a private directory outside the checkout. The terminal candidate runs under the service account and uses the existing sudo policy to authorize profile administration. For opt-in testing, run the display process with `LUMI_MEMORY_DATABASE` pointing to the same database. No installed unit currently sets this variable.
 
 1. Use `scripts/lumi-user --database <absolute-path> enrollment-code <alias>` from the trusted terminal. Enter only a test alias for engineering verification.
-2. In **Configurações → Perfis e memória → Cadastrar**, enter the code and define the profile password twice. The code expires after five minutes, is replaced by the next code and can only create its assigned profile once.
+2. In **Configurações → Perfis e memória → Cadastrar**, follow the on-screen prompt to obtain a code in the terminal. Enter and confirm the code, verify the displayed profile name, and enter the visible password once. The code expires after ten minutes, is replaced by the next code and can only create its assigned profile once.
 3. Sign in using the new alias and add a synthetic fact with the authenticated terminal command `save-memory`. Verify the record opens on the LCD and requires confirmation for deletion.
 4. End the session, switch to a second test profile, and repeat with and without a household grant. Verify expiry and that entering a voice interaction clears private LCD state.
 5. Check that existing push-to-talk and wake interactions still work. This screen's session grants LCD management only. Private contextual voice routing is gated by [ADR-MEM-002](adr/ADR-MEM-002.md).

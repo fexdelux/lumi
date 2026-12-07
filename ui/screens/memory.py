@@ -12,7 +12,6 @@ TITLES = {
     "delete": "Excluir memória?",
     "code": "Código de cadastro",
     "new": "Crie uma senha",
-    "confirm": "Confirme a senha",
     "login": "Senha do perfil",
 }
 
@@ -63,14 +62,27 @@ def render_memory(control):
             button(canvas, ACTION, "Confirmar exclusão" if control.mode == "delete" else "Excluir",
                    color="#982638", size=16)
     else:
-        _line(canvas, 16, 85, "●" * min(len(control.secret), 24), color=SECONDARY)
+        if control.mode == "new":
+            _line(canvas, 16, 77, control.enrollment_name, size=15)
+            value = control.secret
+            if font(16).getlength(value) > 432:
+                while font(16).getlength("…" + value) > 432:
+                    value = value[1:]
+                value = "…" + value
+            _line(canvas, 16, 98, value or "Senha com pelo menos 8 caracteres", color=SECONDARY)
+        else:
+            _line(canvas, 16, 95, "●" * min(len(control.secret), 24), color=SECONDARY)
         for index, key in enumerate(control.keys):
             button(canvas, key_bounds(index), key if key != " " else "␣", size=17)
-        if control.mode != "code":
+        if control.mode == "code":
+            _line(canvas, 16, 177, "Gere a chave no terminal do Raspberry Pi.")
+            _line(canvas, 16, 200, "Use lumi-user enrollment-code.", size=15)
+            _line(canvas, 16, 223, "A chave vale por 10 minutos.", size=15, color=SECONDARY)
+        else:
             button(canvas, PREVIOUS, "ABC / #", size=15)
         button(canvas, NEXT, "Apagar", size=15)
-        button(canvas, ACTION, "Confirmar", size=16)
+        button(canvas, ACTION, "Criar perfil" if control.mode == "new" else "Confirmar", size=16)
     if control.message:
-        _line(canvas, 16, 255 if control.mode in {"profiles", "records", "code"} else 91,
+        _line(canvas, 16, 261 if control.mode not in {"profiles", "records"} else 255,
               control.message, size=13, color=ACCENT)
     return image

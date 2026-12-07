@@ -471,3 +471,26 @@ Mandatory engineering journal for all development agents. Read at task start; ap
 - Files: benchmarks/memory-context-speaker.py, lumi_memory/voice_ipc.py, voice_dispatch.py, tests/test_memory_voice_ipc.py and benchmark/ADR/state documentation.
 - Verification: eight voice-policy and socket tests passed on the notebook. Pi `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/usr/lib/python3/dist-packages "$HOME/.venvs/ovos/bin/python" -m unittest discover -s tests` in the isolated candidate passed 233 tests in 14.364 s. This did not exercise live private interactions or calibrated speakers.
 - Next: decide if the current Pi memory envelope supports another controlled speaker configuration. Keep manual profile controls available and complete coordinator/physical private-output validation independently of automatic recognition.
+
+## 2026-12-07 — USR-06/11, MEM-17 — LCD candidate enabled for physical acceptance
+
+- Status: maintainer authorized LCD activation and restart. Physical touch acceptance pending.
+- Pi: checkout e769002 with existing overlays. Verified both files to be replaced matched the wake-word baseline and backed them up. Synchronized the de7d7a6 LCD files, local memory package and profile CLI without changing the checkout revision.
+- Configuration: temporary runtime display override enables LUMI_MEMORY_DATABASE in private state outside Git. Directory mode 0700, database mode 0600. Override expires on reboot. The existing systemd unit and the listening and speech services stayed in place.
+- Verification: on the Pi, the provisioned ovos interpreter rendered both settings and memory at 480×320 and entered the memory page via simulated touch. After restart, verified source checksums, active display PID 15440 with the expected environment, idle journal state and connected ADS7846 touch. Listening and speech also active.
+- Next: maintainer verifies the menu and profile flow on the physical LCD before acceptance.
+
+## 2026-12-07 — USR-06 — Simplified enrollment for LCD acceptance
+
+- Status: maintainer requested a ten-minute code, on-screen terminal guidance, validation before password entry and a single visible password entry. Deployed to the authorized Pi LCD test instance. Physical acceptance pending.
+- Decision: keep the 12-digit code and existing attempt limit. Show the profile name only after successful validation and recheck code validity at creation. Existing profile login still masks passwords.
+- Verification: 12 focused storage tests passed in WSL; 234 ARM64 regression tests passed in 14.291 s using the Pi ovos interpreter in a temporary candidate checkout. Tests cover ten-minute expiry, invalid-code handling, help text and visible password entry.
+- Deployment: Pi HEAD e769002 with prior LCD overlay. Backed up and synchronized profiles.py, memory_controller.py and screens/memory.py after checking baseline hashes. Post-copy hashes matched the notebook. Restarted only the LCD service and confirmed active PID 16128.
+- Next: maintainer generates a fresh code and validates the revised flow on the touchscreen before committing.
+
+
+## 2026-12-07 — USR-06 — LCD enrollment accepted
+
+- Status: maintainer reported successful manual testing and accepted the revised profile enrollment on the physical LCD.
+- Evidence: the accepted Pi overlay is the candidate described in the preceding entry, with 234 ARM64 regression tests. No new automated run was needed for this acceptance record.
+- Delivery: commit and push the accepted enrollment changes to feature/memory-context under the authorized workflow. The display continues to use the temporary homologation override.

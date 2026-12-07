@@ -9,6 +9,7 @@ from uuid import uuid4
 
 
 SESSION_SECONDS = 300
+ENROLLMENT_SECONDS = 600
 CHANNELS = {"lcd", "terminal"}
 
 
@@ -144,23 +145,36 @@ class Profiles:
             db.execute("DELETE FROM enrollment")
             db.execute(
                 "INSERT INTO enrollment(singleton, digest, name, expires_at) VALUES (1, ?, ?, ?)",
-                (sha256(code.encode()).digest(), name, int(self.clock()) + SESSION_SECONDS),
+                (sha256(code.encode()).digest(), name, int(self.clock()) + ENROLLMENT_SECONDS),
             )
         return code
 
+    def _valid_enrollment(self, db, code, now):
+        if not (len(code) == 12 and code.isascii() and code.isdigit()):
+            return None
+        ticket = db.execute("SELECT * FROM enrollment").fetchone()
+        if ticket is None:
+            return None
+        if not (now < ticket["expires_at"] <= now + ENROLLMENT_SECONDS) or ticket["attempts"] >= 5:
+            db.execute("DELETE FROM enrollment")
+            return None
+        if not compare_digest(ticket["digest"], sha256(code.encode()).digest()):
+            db.execute("UPDATE enrollment SET attempts=attempts+1")
+            return None
+        return ticket
+
+    def validate_enrollment(self, code):
+        with self.storage.transaction(write=True) as db:
+            ticket = self._valid_enrollment(db, code, int(self.clock()))
+            return ticket["name"] if ticket else None
+
     def redeem_enrollment(self, code, password):
-        if not (len(code) == 12 and code.isascii() and code.isdigit() and _valid_password(password)):
+        if not _valid_password(password):
             return None
         with self.storage.transaction(write=True) as db:
-            ticket = db.execute("SELECT * FROM enrollment").fetchone()
             now = int(self.clock())
+            ticket = self._valid_enrollment(db, code, now)
             if ticket is None:
-                return None
-            if not (now < ticket["expires_at"] <= now + SESSION_SECONDS) or ticket["attempts"] >= 5:
-                db.execute("DELETE FROM enrollment")
-                return None
-            if not compare_digest(ticket["digest"], sha256(code.encode()).digest()):
-                db.execute("UPDATE enrollment SET attempts=attempts+1")
                 return None
             salt = token_bytes(16)
             profile = str(uuid4())

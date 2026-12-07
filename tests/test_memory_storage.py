@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from lumi_memory.history import History
 
-from lumi_memory.profiles import Profiles, SESSION_SECONDS, Session
+from lumi_memory.profiles import ENROLLMENT_SECONDS, Profiles, SESSION_SECONDS, Session
 from lumi_memory.storage import Storage
 
 
@@ -165,13 +165,16 @@ class StorageTests(unittest.TestCase):
             ticket = self.profiles.issue_enrollment("First")
         wrong = "000000000000" if ticket != "000000000000" else "111111111111"
         self.assertIsNone(self.profiles.redeem_enrollment(wrong, "fixture-password"))
+        self.now += ENROLLMENT_SECONDS - 1
+        self.assertEqual(self.profiles.validate_enrollment(ticket), "First")
         profile = self.profiles.redeem_enrollment(ticket, "fixture-password")
         self.assertIsNotNone(profile)
         self.assertIsNotNone(self.profiles.authenticate(profile, "fixture-password", "lcd"))
         self.assertIsNone(self.profiles.redeem_enrollment(ticket, "fixture-password"))
         with patch.object(self.profiles, "_require_administrator"):
             ticket = self.profiles.issue_enrollment("Expired")
-        self.now += SESSION_SECONDS
+        self.now += ENROLLMENT_SECONDS
+        self.assertIsNone(self.profiles.validate_enrollment(ticket))
         self.assertIsNone(self.profiles.redeem_enrollment(ticket, "fixture-password"))
 
     def test_enrollment_rejects_exhausted_ticket(self):

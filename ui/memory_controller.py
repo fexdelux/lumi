@@ -24,7 +24,7 @@ def row_bounds(index):
 
 def key_bounds(index):
     row, column = divmod(index, 10)
-    return 10 + column * 46, 105 + row * 40, 53 + column * 46, 142 + row * 40
+    return 10 + column * 46, 115 + row * 35, 53 + column * 46, 148 + row * 35
 
 
 class MemoryController:
@@ -49,7 +49,7 @@ class MemoryController:
             self.selected = None
             self.secret = ""
             self.ticket = ""
-            self.first_password = ""
+            self.enrollment_name = ""
             self.layer = 0
             self.message = ""
 
@@ -77,39 +77,38 @@ class MemoryController:
         self.layer = 0
 
     def _submit(self):
+        if self.mode == "new":
+            if len(self.secret) < 8:
+                self.message = "Use pelo menos 8 caracteres"
+                return
+            profile = self.profiles.redeem_enrollment(self.ticket, self.secret)
+            if profile:
+                self.open()
+                self.message = "Perfil cadastrado"
+            else:
+                self.ticket = ""
+                self.enrollment_name = ""
+                self._keyboard("code")
+                self.message = "Código inválido ou expirado"
+            return
+
         if self.clock() < self.next_attempt:
             self.message = "Aguarde para tentar novamente"
-            self.secret = ""
             return
         value, self.secret = self.secret, ""
         if self.mode == "code":
-            if len(value) == 12 and value.isascii() and value.isdigit():
-                self.ticket = value
-                self.message = "O perfil guarda memórias só com sua autorização"
-                self._keyboard("new")
-            else:
+            if len(value) != 12:
                 self.message = "Digite os 12 dígitos do código"
-            return
-        if self.mode == "new":
-            if len(value) < 8:
-                self.message = "Use pelo menos 8 caracteres"
                 return
-            self.first_password = value
-            self.message = ""
-            self._keyboard("confirm")
-            return
-        if self.mode == "confirm":
-            if value != self.first_password:
-                self.first_password = ""
-                self._keyboard("new")
-                self.message = "Senhas diferentes"
-                return
-            code, self.ticket = self.ticket, ""
-            self.first_password = ""
             self.next_attempt = self.clock() + 2
-            profile = self.profiles.redeem_enrollment(code, value)
-            self.open()
-            self.message = "Perfil cadastrado" if profile else "Código inválido ou expirado"
+            name = self.profiles.validate_enrollment(value)
+            if name is None:
+                self.message = "Código inválido ou expirado"
+                return
+            self.ticket = value
+            self.enrollment_name = name
+            self.message = ""
+            self._keyboard("new")
             return
         self.next_attempt = self.clock() + 2
         self.session = self.profiles.authenticate(self.selected, value, "lcd")

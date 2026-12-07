@@ -1,6 +1,6 @@
 # LUMI Genesis — Current state
 
-Updated: 2026-12-06. Read with [project memory](PROJECT-MEMORY.md) and [agent instructions](../AGENTS.md).
+Updated: 2026-12-07. Read with [project memory](PROJECT-MEMORY.md) and [agent instructions](../AGENTS.md).
 
 ## Release and branch
 
@@ -148,14 +148,20 @@ The maintainer's offline RAM reading was 701 MB. The post-reconnection snapshot 
 
 ## Next milestone — v0.8.0
 
-Maintainer approved expanded planning for [Memory, Context & User Identity](MEMORY-CONTEXT.md): 24 MEM, 13 USR and 18 SPK tasks. Architecture and feasibility work started. The physical SQLite probe supports the local storage decision in [ADR-MEM-001](adr/ADR-MEM-001.md). [ADR-USR-001](adr/ADR-USR-001.md) defines local authorization. Speaker feasibility is blocked at SPK-02; see [ADR-SPK-001](adr/ADR-SPK-001.md). Versioned storage, profile authorization and opt-in transactional history are under isolated validation. The reference Pi remains at e769002 with existing v0.7.0 overlays; no v0.8.0 runtime has been deployed. Harness and tools remain v0.9.0.
+Maintainer approved expanded planning for [Memory, Context & User Identity](MEMORY-CONTEXT.md): 24 MEM, 13 USR and 18 SPK tasks. Architecture and feasibility work started. The physical SQLite probe supports the local storage decision in [ADR-MEM-001](adr/ADR-MEM-001.md). [ADR-USR-001](adr/ADR-USR-001.md) defines local authorization. Speaker feasibility is blocked at SPK-02; see [ADR-SPK-001](adr/ADR-SPK-001.md). Versioned storage, profile authorization and opt-in transactional history are under isolated validation. The reference Pi remains at e769002 with existing v0.7.0 overlays and the opt-in v0.8.0 display candidate described below. Harness and tools remain v0.9.0.
 
 ### v0.8.0 implementation checkpoint
 
-The feature branch now includes an isolated SQLite store, authenticated channel sessions, opt-in history, scoped facts and preferences, household grants, bounded context construction and a terminal management candidate. The optional LCD supports an OS-authorized enrollment code, manual login and local memory inspection/deletion. The isolated candidate checkout passed 222 Pi tests, including rendering and simulated touch at 480×320. The running services on the Pi remain v0.7.0. See the task register in [Memory, Context & User Identity](MEMORY-CONTEXT.md).
+The feature branch now includes an isolated SQLite store, authenticated channel sessions, opt-in history, scoped facts and preferences, household grants, bounded context construction and a terminal management candidate. The optional LCD supports an OS-authorized enrollment code, manual login and local memory inspection/deletion. The isolated candidate checkout passed 222 Pi tests, including rendering and simulated touch at 480×320. The listening and speech services on the Pi remain on the v0.7.0 runtime. See the task register in [Memory, Context & User Identity](MEMORY-CONTEXT.md).
 
 Private context has no route through the existing plaintext `speak` bus event or persistent TTS cache. Physical LCD and terminal acceptance, approval of [private interaction transport](adr/ADR-MEM-002.md) and the speaker viability gate remain open. No v0.8.0 version, provisioning or release change.
 
 ### Automatic speaker selection
 
 The maintainer clarified that each utterance selects its own speaker candidate before private memory is read. The isolated voice policy requires a matching authenticated LCD session, routes unknown speakers to guest, and invalidates pending private output on a later request or revocation. The STT handoff and bounded socket dispatch can keep a transcript off MessageBus until classified. The paired speaker probe measured +12.81 MiB PSS on the two synthetic short clips, with zero returned vectors on those clips. The longer candidate stopped at 62,748 KiB available, before a completed measurement. The listening service was restored after each window. The running service has no private dispatcher yet. See [ADR-MEM-002](adr/ADR-MEM-002.md).
+
+### LCD profile enrollment accepted
+
+On 2026-12-07 the maintainer authorized activating the LCD candidate. The Pi uses the display files from de7d7a6 over its existing checkout. A temporary systemd override enables the local SQLite database outside the repo. The display restarted, reported idle and connected to the ADS7846 touch controller. Smoke render and simulated entry passed on the Pi. The runtime override expires on reboot; the database persists.
+
+The LCD acceptance instance now has the simplified enrollment flow. The code screen explains terminal generation and ten-minute validity. A valid code reveals the profile name and a visible, single-entry password field. Pi candidate regression passed 234 tests. The display service restarted and is active. The maintainer manually tested the revised enrollment on the physical LCD and accepted it on 2026-12-07.
