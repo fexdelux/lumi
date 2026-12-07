@@ -155,3 +155,7 @@ Maintainer approved expanded planning for [Memory, Context & User Identity](MEMO
 The feature branch now includes an isolated SQLite store, authenticated channel sessions, opt-in history, scoped facts and preferences, household grants, bounded context construction and a terminal management candidate. The optional LCD supports an OS-authorized enrollment code, manual login and local memory inspection/deletion. The isolated candidate checkout passed 222 Pi tests, including rendering and simulated touch at 480×320. The running services on the Pi remain v0.7.0. See the task register in [Memory, Context & User Identity](MEMORY-CONTEXT.md).
 
 Private context has no route through the existing plaintext `speak` bus event or persistent TTS cache. Physical LCD and terminal acceptance, approval of [private interaction transport](adr/ADR-MEM-002.md) and the speaker viability gate remain open. No v0.8.0 version, provisioning or release change.
+
+### Automatic speaker selection
+
+The maintainer clarified that each utterance selects its own speaker candidate before private memory is read. The isolated voice policy requires a matching authenticated LCD session, routes unknown speakers to guest, and invalidates pending private output on a later request or revocation. The STT handoff can keep a transcript off MessageBus until classified. The running service has no private dispatcher yet. See [ADR-MEM-002](adr/ADR-MEM-002.md).

@@ -27,9 +27,10 @@ logger = logging.getLogger("lumi.stt")
 
 class ListeningService:
 
-    def __init__(self, bus, manager=None):
+    def __init__(self, bus, manager=None, *, utterance_dispatch=None):
 
         self.bus = bus
+        self.utterance_dispatch = utterance_dispatch
         self.config = STTConfig()
 
         self.manager = (
@@ -430,6 +431,15 @@ class ListeningService:
 
                 return
 
+            if self.utterance_dispatch is not None:
+                # The in-process dispatcher may explicitly release a guest turn.
+                # All other outcomes keep potentially private text off the bus.
+                release_to_ovos = self.utterance_dispatch(value, recognition, self.cancelled)
+                if self.cancelled.is_set():
+                    raise STTCancelled("Escuta cancelada")
+                if release_to_ovos is not True:
+                    return
+
             self.emit(
                 "lumi.stt.completed",
                 value,
@@ -465,13 +475,14 @@ class ListeningService:
             with self.lock:
                 self.pending_replies.pop(value, None)
 
-            logger.exception("Listening failed")
+            if self.utterance_dispatch is None:
+                logger.exception("Listening failed")
+                error = str(exc)
+            else:
+                logger.warning("Listening or local dispatch failed")
+                error = "Não foi possível concluir a escuta"
 
-            self.emit(
-                "lumi.stt.error",
-                value,
-                {"error": str(exc)},
-            )
+            self.emit("lumi.stt.error", value, {"error": error})
 
         finally:
 

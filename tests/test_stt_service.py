@@ -511,6 +511,32 @@ class ListeningServiceTests(unittest.TestCase):
         self.assertFalse(worker.is_alive())
         self.assertFalse(self.emitted("lumi.wake.mode")[-1].data["enabled"])
 
+    def test_local_dispatch_blocks_public_events_for_private_turn(self):
+        dispatch = Mock(return_value=False)
+        self.service.utterance_dispatch = dispatch
+        self.service.listen(self.value, 14)
+        dispatch.assert_called_once_with(
+            self.value, self.manager.listen.return_value.recognition, self.service.cancelled
+        )
+        self.assertEqual(self.emitted("lumi.stt.completed"), [])
+        self.assertEqual(self.emitted("recognizer_loop:utterance"), [])
+
+    def test_local_dispatch_can_release_guest_turn(self):
+        self.service.utterance_dispatch = Mock(return_value=True)
+        self.service.listen(self.value, 14)
+        guest, = self.emitted("recognizer_loop:utterance")
+        self.assertEqual(request_id(guest), self.value)
+        self.assertEqual(guest.data["utterances"], ["quem e voce"])
+
+    def test_local_dispatch_error_is_redacted(self):
+        self.service.utterance_dispatch = Mock(side_effect=RuntimeError("private test fixture"))
+        with self.assertLogs("lumi.stt", level="WARNING") as logs:
+            self.service.listen(self.value, 14)
+        self.assertNotIn("private test fixture", "\n".join(logs.output))
+        self.assertEqual(self.emitted("recognizer_loop:utterance"), [])
+        error, = self.emitted("lumi.stt.error")
+        self.assertNotIn("private test fixture", str(error.data))
+
 
 if __name__ == "__main__":
     unittest.main()
