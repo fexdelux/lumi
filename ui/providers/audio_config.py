@@ -1,6 +1,7 @@
 from pathlib import Path
 import json
 import os
+import re
 import tempfile
 from copy import deepcopy
 
@@ -89,6 +90,25 @@ class AudioConfig:
 
         if type(bluetooth.get("enabled")) is not bool:
             raise ValueError("Estado Bluetooth invalido")
+
+        if bluetooth["enabled"]:
+            pcm = bluetooth.get("pcm")
+            address = bluetooth.get("address")
+            if not isinstance(pcm, str) or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", pcm):
+                raise ValueError("Nome do PCM Bluetooth invalido")
+            if pcm == "default":
+                raise ValueError("Informe um PCM Bluetooth dedicado")
+            if not isinstance(address, str) or not re.fullmatch(r"(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}", address):
+                raise ValueError("Endereco Bluetooth invalido")
+
+        attempts = bluetooth.get("reconnect_attempts", 2)
+        if type(attempts) is not int or not 0 <= attempts <= 3:
+            raise ValueError("Informe de 0 a 3 tentativas Bluetooth")
+        if type(bluetooth.get("fallback_to_alsa", False)) is not bool:
+            raise ValueError("Fallback ALSA invalido")
+        tail_ms = bluetooth.get("tail_ms", 300)
+        if type(tail_ms) is not int or not 0 <= tail_ms <= 1000:
+            raise ValueError("Informe de 0 a 1000 ms para o final do audio Bluetooth")
 
     def save(self, data):
 

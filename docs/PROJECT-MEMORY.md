@@ -494,3 +494,19 @@ Mandatory engineering journal for all development agents. Read at task start; ap
 - Status: maintainer reported successful manual testing and accepted the revised profile enrollment on the physical LCD.
 - Evidence: the accepted Pi overlay is the candidate described in the preceding entry, with 234 ARM64 regression tests. No new automated run was needed for this acceptance record.
 - Delivery: commit and push the accepted enrollment changes to feature/memory-context under the authorized workflow. The display continues to use the temporary homologation override.
+
+## 2026-12-09 — BT-AUDIO-01 — Integração básica ALSA/A2DP
+
+- Escopo autorizado: saída TTS Bluetooth opcional no ciclo atual, com provisionamento opt-in. Gestão de dispositivos continua na v1.2.0.
+- Inspeção SSH somente leitura: Pi aarch64, HEAD e769002 com overlays locais, BlueZ e BlueALSA ativos, PCM `lumi_speaker` listado, caixa emparelhada e conectada e microfone USB UACDemoV10 detectado. A aplicação ainda seleciona Headphones.
+- Decisão: reutilizar `config/audio.json`, PCM ALSA nomeado, subprocessos limitados e lock de áudio. Preservar configuração do sistema e alterações de memória em andamento. Testes de integração e homologação do candidato pendentes.
+- Implementação concluída em `speech/playback.py`, `speech/process.py`, `speech/cue.py`, `ui/providers/audio_config.py` e `scripts/lumi-speech.py`. O TTS sonda o endpoint A2DP, usa reconexão limitada e, quando configurado, fallback durante a preparação. O lock cobre o buffer residual; o bip verifica sem reconectar. Decisão em ADR-AUD-001. Em lumi-config foram atualizados instalador, manifesto local, doctor e guias.
+- Verificação final: 8 testes Bluetooth e 1 teste de bip no notebook. A suíte local passou de 172 para 180 testes, com os mesmos 10 erros de ambiente (Pillow, OVOS, evdev e configuração provisionada). A suíte no Pi, no venv OVOS e em cópia temporária do workspace baseado em 474ce4d, passou 247 testes em 16,592 s. `bash tests/smoke.sh` passou em lumi-config, inclusive 3 testes do verificador STT. O provisionamento simulado confirmou pacotes/serviços opt-in, seleção independente e preservação byte a byte do JSON ao repetir.
+- Hardware: em cópia temporária sem sudo, candidato completou `aplay` em `lumi_speaker` com WAV mono a 16 kHz, estéreo a 48 kHz e Piper/eSpeak mono a 22.050 Hz. A seleção de captura permaneceu UACDemoV10. Medições de processos em BENCHMARKS.md. O checkout do Pi manteve o JSON de produção com Bluetooth desativado e speech/listening ativos.
+- Próximo passo: aplicar o candidato no Pi e executar o roteiro com confirmação auditiva, ciclo wake/STT/Ollama/TTS, ausência de autoativação, teste de caixa desligada, religamento e persistência após reboot. Sem commit, push, tag ou release.
+
+## 2026-12-09 — BT-AUDIO-01 — Saída habilitada para homologação
+
+- O mantenedor autorizou ativar a saída Bluetooth e reiniciar os serviços. Pi em e769002 com overlays. Os cinco arquivos de runtime tinham hashes iguais à baseline local antes da cópia e hashes iguais ao candidato depois.
+- Backup do JSON e dos cinco arquivos em `~/lumi-audio-backup.vUxZWv` no Pi. Seção Bluetooth habilitada com `lumi_speaker`, duas tentativas de reconexão, cauda de 300 ms e fallback desativado. Entrada UACDemoV10 preservada.
+- `python3 scripts/lumi-speech.py --check-output` confirmou o PCM. Um teste eSpeak mono de 22.050 Hz concluiu pelo player após reiniciar os serviços; Speech e Listening ficaram ativos. Escuta física do teste, fluxo ponta a ponta e reconexão após desligamento/reboot dependem de homologação.

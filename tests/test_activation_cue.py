@@ -24,7 +24,7 @@ class ActivationCueTests(unittest.TestCase):
             finally:
                 locked.clear()
 
-        def play(path, *, timeout, cancel):
+        def play(path, *, timeout, cancel, reconnect):
             self.assertTrue(locked.is_set())
             self.assertEqual(timeout, 3)
             paths.append(path)
@@ -44,6 +44,6 @@ class ActivationCueTests(unittest.TestCase):
                 play_activation_beep(cancel)
 
         lock.assert_called_once_with("audio", cancel=cancel, timeout=2)
-        playback.return_value.play.assert_called_once_with(paths[0], timeout=3, cancel=cancel)
+        playback.return_value.play.assert_called_once_with(paths[0], timeout=3, cancel=cancel, reconnect=False)
         self.assertFalse(paths[0].exists())
         self.assertFalse(locked.is_set())

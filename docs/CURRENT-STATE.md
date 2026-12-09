@@ -1,6 +1,6 @@
 # LUMI Genesis — Current state
 
-Updated: 2026-12-07. Read with [project memory](PROJECT-MEMORY.md) and [agent instructions](../AGENTS.md).
+Updated: 2026-12-09. Read with [project memory](PROJECT-MEMORY.md) and [agent instructions](../AGENTS.md).
 
 ## Release and branch
 
@@ -9,6 +9,10 @@ Updated: 2026-12-07. Read with [project memory](PROJECT-MEMORY.md) and [agent in
 - Active branch: feature/memory-context (based on feature/wake-word a6de964).
 - Last pre-governance baseline: e3782fd (microWakeWord selection, now superseded by ADR-WW-003). Use git rev-parse HEAD for actual current commit.
 - WW-04 implemented and synchronized to the Pi as working-tree changes on e769002. The full Pi suite and a native Vosk smoke test passed. The maintainer accepted WW-04 after the end-to-end touchscreen test.
+
+## BT-AUDIO-01 — saída Bluetooth do TTS
+
+A pilha BlueZ/BlueALSA, o PCM `lumi_speaker` e a caixa AL-8181 já tinham homologação do mantenedor. O candidato opt-in da v0.8.0 reutiliza o player ALSA e o lock de áudio, com reconexão A2DP limitada, fallback explícito e entrada USB independente. No início da tarefa, o Pi usava Headphones no JSON de produção. Em cópia temporária no Pi, passaram 247 testes e o player concluiu os WAVs de teste e do Piper/eSpeak no PCM Bluetooth. Após autorização do mantenedor, os cinco arquivos do candidato foram sincronizados com backup e a saída Bluetooth foi ativada. Speech e Listening estão ativos. Um teste eSpeak de 22.050 Hz completou a reprodução em `lumi_speaker`, e a entrada continuou em UACDemoV10. Falta homologar com escuta física, voz ponta a ponta e reconexão real após religamento e reboot. Veja o [guia de configuração e aceite](BLUETOOTH-AUDIO.md).
 
 ## Development access
 

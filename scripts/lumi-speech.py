@@ -13,6 +13,7 @@ from speech.playback import AudioPlayback
 from speech.providers.base import SpeechError
 from speech.providers.espeak import EspeakEngine
 from speech.providers.piper import PiperEngine
+from speech.resources import resource_lock
 
 
 def main():
@@ -21,7 +22,9 @@ def main():
         description="LUMI Speech Engine"
     )
 
-    parser.add_argument("text", nargs="+")
+    parser.add_argument("text", nargs="*")
+    parser.add_argument("--check-output", action="store_true",
+                        help="Verifica a saida principal sem reproduzir nem conectar")
 
     parser.add_argument(
         "--engine",
@@ -31,13 +34,24 @@ def main():
 
     args = parser.parse_args()
 
+    playback = AudioPlayback()
+    if args.check_output:
+        try:
+            print("Saida disponivel:", playback.diagnose())
+        except SpeechError as exc:
+            print("ERRO:", exc, file=sys.stderr)
+            return 1
+        return 0
+
+    if not args.text:
+        parser.error("informe o texto para sintetizar")
+
     engines = {
         "piper": PiperEngine,
         "espeak": EspeakEngine
     }
 
     engine = engines[args.engine]()
-    playback = AudioPlayback()
 
     text = " ".join(args.text)
 
@@ -63,7 +77,8 @@ def main():
             print("Sintese:", round(elapsed, 3), "s")
             print("Audio:", result)
 
-            playback.play(output)
+            with resource_lock("audio", timeout=10):
+                playback.play(output)
 
             print("Reproducao concluida.")
 

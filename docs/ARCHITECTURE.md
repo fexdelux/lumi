@@ -86,3 +86,9 @@ Complete event isolation remains a technical debt.
 ## Planned v0.8.0 architecture
 
 See [Memory, Context & User Identity](MEMORY-CONTEXT.md) for candidate architecture, security boundaries and task gates. The Agent Harness remains v0.9.0.
+
+## Saída de voz Bluetooth opcional
+
+O Speech Manager e o bip de ativação usam `AudioPlayback` com o lock de áudio compartilhado. Com Bluetooth habilitado em `config/audio.json`, o player abre o PCM ALSA nomeado via `aplay -D`. O plugin ALSA `plug` converte o WAV e o BlueALSA envia áudio A2DP através do BlueZ. O STT e o wake word continuam usando a entrada ALSA selecionada independentemente.
+
+A verificação da caixa e as tentativas de conexão acontecem sob demanda durante o TTS. O worker libera o lock ao terminar a reprodução e a espera pela cauda da caixa. O bip consulta a saída sem tentar conectar. Veja a [decisão de saída A2DP](adr/ADR-AUD-001.md) e o [guia de implantação e homologação](BLUETOOTH-AUDIO.md).

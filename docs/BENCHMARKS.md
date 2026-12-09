@@ -170,3 +170,29 @@ Stopped only `lumi-listening.service` for the authorized window and pre-armed a 
 The candidate loaded in 59.6 ms. The measured PSS increment was 13,119 KiB (12.81 MiB) with +358.0 ms median wall time. File swap stayed at 6,028 KiB across the comparison. The two short clips produced zero speaker vectors. This isolates decoder overhead and excludes live capture, Ollama inference and playback. It is not evidence of enrollment or usable recognition accuracy. The listening service was restored and the temporary candidate removed.
 
 The isolated candidate was also run with `--vector` on one longer continuous synthetic utterance. The guard stopped decoding at 62,748 KiB of available RAM with 0 KiB of file-swap growth, before a completed vector result. The listening service was restored. This prevents accepting speaker feasibility for the current memory envelope.
+
+## BT-AUDIO-01 — baseline Bluetooth no Pi 3, 2026-12-09
+
+Dados fornecidos pelo mantenedor. Raspberry Pi 3 Model B Rev 1.2, ARM64, Debian 13, BlueZ 5.82, ALSA Utils 1.2.14, BlueALSA, AL-8181 via A2DP/SBC, S16_LE a 48 kHz, mono e estéreo.
+
+| Métrica | Resultado |
+|---|---:|
+| RSS bluetoothd / bluealsa / combinado | 3.736 KiB / 8.948 KiB / 12,39 MiB |
+| CPU média bluetoothd / bluealsa (`ps`) | 0,0% / 0,3% |
+| `aplay` real / user / sys | 1,861 s / 0,021 s / 0,015 s |
+| RAM total / usada / disponível | 904 MiB / 662 MiB / 241 MiB |
+| Swap usada global | 954 MiB |
+| Indicador histórico de throttling | 0x50000 |
+
+O tempo real incluiu a duração do áudio. O `ps` registrou médias. A swap é do sistema inteiro. O indicador de subtensão histórica segue em TD-005. Comandos e roteiro no [guia Bluetooth](BLUETOOTH-AUDIO.md).
+
+### Reprodução do candidato em cópia temporária no Pi
+
+Execução como `lumi_admin` com os mesmos serviços BlueZ e BlueALSA, sem mudança no checkout ativo. `aplay` completou os tons de 16 kHz mono e 48 kHz estéreo e os WAVs dos dois motores, ambos S16_LE mono a 22.050 Hz. A entrada resolvida foi a USB UACDemoV10.
+
+| WAV | Tempo total no player | RSS máximo observado bluetoothd / bluealsa / aplay | Maior %CPU observado no `ps` |
+|---|---:|---|---|
+| eSpeak NG | 3,326 s | 3.736 / 8.964 / 3.568 KiB | 0,0 / 0,1 / 10,0 |
+| Piper | 3,276 s | 3.652 / 7.896 / 3.572 KiB | 0,0 / 0,1 / 6,2 |
+
+Amostras a cada 200 ms. Tempos incluem sondagem, duração do WAV e cauda de 300 ms. O `%CPU` do `ps` é uma média acumulada de cada processo na hora da amostra. Antes da reprodução, havia 216 MiB de RAM disponíveis e 943 MiB de swap usada pelo sistema. Os processos concluíram com sucesso, sem confirmação auditiva ou medição da latência acústica.

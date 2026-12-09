@@ -101,11 +101,13 @@ All integrations are optional, disabled by default where applicable, and must pr
 - Use outbound long polling as initial candidate (no public inbound endpoint); bounded reconnect/backoff, no interference with local services. Validate network isolation policy, privacy, resource consumption and offline behavior.
 - No remote shell or arbitrary privileged operations through bot.
 
-### 1.2.0 - Bluetooth Device Management
+### Integração de saída Bluetooth no ciclo da v0.8.0
 
-- Evaluate native Pi Bluetooth, BlueZ D-Bus and BlueALSA for A2DP speaker output; retain ALSA fallback.
+- BT-AUDIO-01 antecipa a saída A2DP básica do TTS com ALSA/BlueALSA, configuração local e reconexão sob demanda. Veja a [especificação e os critérios de teste](BLUETOOTH-AUDIO.md). A homologação da integração precede a publicação.
+
+### 1.2.0 - Bluetooth Device Management
 - LCD and CLI management: enable/disable, discovery, pairing (including confirmation/PIN as needed), trusted devices, connect/disconnect, forget, default output, volume and playback test.
-- Shared manager with bounded reconnection, local preferences, existing Dynamic Audio integration, Wake Word/STT/TTS coordination, provisioning and hardware/resource benchmarks.
+- Extended connectivity management and multiple devices, with persistent selection and integration with Dynamic Audio.
 - Initial scope: A2DP speakers only; microphones/headsets deferred.
 
 ### 1.3.0 - Spotify Integration

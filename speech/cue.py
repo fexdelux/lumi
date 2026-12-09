@@ -31,4 +31,4 @@ def play_activation_beep(cancel):
             audio.writeframes(samples)
 
         with resource_lock("audio", cancel=cancel, timeout=2):
-            AudioPlayback().play(path, timeout=3, cancel=cancel)
+            AudioPlayback().play(path, timeout=3, cancel=cancel, reconnect=False)

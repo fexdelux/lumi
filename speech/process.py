@@ -10,7 +10,7 @@ class SpeechCancelled(SpeechError):
     pass
 
 
-def run_process(command, timeout, cancel, text=None):
+def run_process(command, timeout, cancel, text=None, *, env=None):
 
     if cancel.is_set():
         raise SpeechCancelled("Operacao cancelada")
@@ -25,6 +25,7 @@ def run_process(command, timeout, cancel, text=None):
         text=True,
         encoding="utf-8",
         errors="replace",
+        env=env,
         start_new_session=True
     )
 

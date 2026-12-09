@@ -46,7 +46,7 @@ timeout remain known issues.
 
 - Persistent conversational memory.
 - Agent Harness and MCP.
-- Bluetooth audio.
+- Gestão Bluetooth (descoberta, pareamento, seleção na interface, volume e múltiplos dispositivos) planejada para v1.2.0. A [saída A2DP básica](BLUETOOTH-AUDIO.md) está em homologação.
 
 
 ## v0.7.0 wake word
