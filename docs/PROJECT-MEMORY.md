@@ -510,3 +510,9 @@ Mandatory engineering journal for all development agents. Read at task start; ap
 - O mantenedor autorizou ativar a saída Bluetooth e reiniciar os serviços. Pi em e769002 com overlays. Os cinco arquivos de runtime tinham hashes iguais à baseline local antes da cópia e hashes iguais ao candidato depois.
 - Backup do JSON e dos cinco arquivos em `~/lumi-audio-backup.vUxZWv` no Pi. Seção Bluetooth habilitada com `lumi_speaker`, duas tentativas de reconexão, cauda de 300 ms e fallback desativado. Entrada UACDemoV10 preservada.
 - `python3 scripts/lumi-speech.py --check-output` confirmou o PCM. Um teste eSpeak mono de 22.050 Hz concluiu pelo player após reiniciar os serviços; Speech e Listening ficaram ativos. Escuta física do teste, fluxo ponta a ponta e reconexão após desligamento/reboot dependem de homologação.
+
+## 2026-12-12 — BT-AUDIO-01 — Teste de ponta a ponta confirmado
+
+- O mantenedor confirmou que os testes de voz de ponta a ponta no Raspberry Pi passaram e que a caixa Bluetooth está funcionando. Ele autorizou registrar o resultado na documentação. A data é a da confirmação.
+- A confirmação vem do teste físico relatado pelo mantenedor. Não houve nova execução de testes, acesso ao Pi ou mudança de código, configuração ou release nesta atualização. A revisão instalada e os resultados específicos de reconexão após religar a caixa ou reiniciar o Pi não foram detalhados no relato.
+- Registro atualizado também em [CURRENT-STATE.md](CURRENT-STATE.md). Este aceite é do fluxo de voz com a caixa Bluetooth e não altera os demais critérios da v0.8.0.

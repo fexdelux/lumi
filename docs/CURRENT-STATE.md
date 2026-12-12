@@ -1,6 +1,6 @@
 # LUMI Genesis — Current state
 
-Updated: 2026-12-09. Read with [project memory](PROJECT-MEMORY.md) and [agent instructions](../AGENTS.md).
+Updated: 2026-12-12. Read with [project memory](PROJECT-MEMORY.md) and [agent instructions](../AGENTS.md).
 
 ## Release and branch
 
@@ -12,7 +12,7 @@ Updated: 2026-12-09. Read with [project memory](PROJECT-MEMORY.md) and [agent in
 
 ## BT-AUDIO-01 — saída Bluetooth do TTS
 
-A pilha BlueZ/BlueALSA, o PCM `lumi_speaker` e a caixa AL-8181 já tinham homologação do mantenedor. O candidato opt-in da v0.8.0 reutiliza o player ALSA e o lock de áudio, com reconexão A2DP limitada, fallback explícito e entrada USB independente. No início da tarefa, o Pi usava Headphones no JSON de produção. Em cópia temporária no Pi, passaram 247 testes e o player concluiu os WAVs de teste e do Piper/eSpeak no PCM Bluetooth. Após autorização do mantenedor, os cinco arquivos do candidato foram sincronizados com backup e a saída Bluetooth foi ativada. Speech e Listening estão ativos. Um teste eSpeak de 22.050 Hz completou a reprodução em `lumi_speaker`, e a entrada continuou em UACDemoV10. Falta homologar com escuta física, voz ponta a ponta e reconexão real após religamento e reboot. Veja o [guia de configuração e aceite](BLUETOOTH-AUDIO.md).
+A pilha BlueZ/BlueALSA, o PCM `lumi_speaker` e a caixa AL-8181 já tinham homologação do mantenedor. O candidato opt-in da v0.8.0 reutiliza o player ALSA e o lock de áudio, com reconexão A2DP limitada, fallback explícito e entrada USB independente. No início da tarefa, o Pi usava Headphones no JSON de produção. Em cópia temporária no Pi, passaram 247 testes e o player concluiu os WAVs de teste e do Piper/eSpeak no PCM Bluetooth. Após autorização do mantenedor, os cinco arquivos do candidato foram sincronizados com backup e a saída Bluetooth foi ativada. Speech e Listening estão ativos. Um teste eSpeak de 22.050 Hz completou a reprodução em `lumi_speaker`, e a entrada continuou em UACDemoV10. Em 2026-12-12, o mantenedor confirmou que os testes de voz ponta a ponta passaram e que a caixa Bluetooth está funcionando. O relato não detalha separadamente a reconexão após desligar e religar a caixa nem após reiniciar o Pi. Veja o [guia de configuração e aceite](BLUETOOTH-AUDIO.md).
 
 ## Development access
 
